@@ -1,0 +1,20 @@
+{
+  "name": "mc-dashboard",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "npm run build -w @mcd/shared && npm run build -w @mcd/web && npm run build -w @mcd/api",
+    "dev:api": "npm run build -w @mcd/shared && npm run dev -w @mcd/api",
+    "dev:web": "npm run dev -w @mcd/web",
+    "test": "npm run build -w @mcd/shared && npm run test -w @mcd/api",
+    "typecheck": "npm run build -w @mcd/shared && npm run typecheck -w @mcd/api && npm run typecheck -w @mcd/web",
+    "cli": "npm run cli -w @mcd/api --"
+  }
+}

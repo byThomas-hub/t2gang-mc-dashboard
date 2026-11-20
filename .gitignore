@@ -1,0 +1,25 @@
+# Dépendances et builds
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# Secrets : JAMAIS dans Git
+.env
+.env.*
+!.env.example
+!**/.env.*.example
+secrets/*
+!secrets/.gitkeep
+*.pem
+*.key
+
+# Données locales
+data/
+*.db
+*.db-*
+*.sqlite
+
+# Divers
+.DS_Store
+*.log

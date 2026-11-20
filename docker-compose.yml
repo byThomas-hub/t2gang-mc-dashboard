@@ -1,0 +1,121 @@
+# mc-dashboard : pile complète (local et VPS).
+#
+#   Internet ──443/80──▶ caddy ──▶ dashboard ──▶ socket-proxy ──▶ docker.sock (lecture seule)
+#   Internet ──25565───▶ mc-main            └──▶ mc-main:25575 (RCON, réseau interne)
+#
+# Seuls 80, 443 et le port du jeu sont publiés. RCON, l'API Docker et le
+# dashboard lui-même (port 3000) ne sont JAMAIS exposés sur l'hôte.
+
+name: mc-dashboard
+
+services:
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DASHBOARD_DOMAIN: ${DASHBOARD_DOMAIN:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      edge:
+        ipv4_address: 172.30.0.2
+    depends_on:
+      - dashboard
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: deploy/dashboard.Dockerfile
+    image: mc-dashboard:local
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      TZ: ${TZ:-Europe/Paris}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-https://localhost}
+      # Seule l'IP de Caddy est autorisée à fournir X-Forwarded-For :
+      # l'IP réelle des clients sert à la limitation des connexions et à l'historique.
+      TRUST_PROXY: 172.30.0.2
+      DOCKER_HOST: http://socket-proxy:2375
+      RCON_PASSWORD_FILE: /run/secrets/rcon_password
+    secrets:
+      - rcon_password
+    volumes:
+      - dashboard-data:/var/lib/mcd
+    networks:
+      - edge
+      - docker-api
+      - game
+    depends_on:
+      - socket-proxy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  # Proxy filtrant devant l'API Docker. Étape 1 : lecture seule (lister les
+  # conteneurs). Les droits start/stop/restart seront ajoutés à l'étape 2.
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:3.4
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+      POST: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker-api
+    security_opt:
+      - no-new-privileges:true
+
+  # Serveur Minecraft principal. Un conteneur par serveur, repéré par ses labels.
+  mc-main:
+    image: itzg/minecraft-server:latest # Java 25, requis par Minecraft 26.x
+    restart: unless-stopped
+    tty: true
+    stdin_open: true
+    ports:
+      - "${MC_PORT:-25565}:25565"
+    environment:
+      EULA: "TRUE"
+      TZ: ${TZ:-Europe/Paris}
+      TYPE: ${MC_TYPE:-VANILLA}
+      VERSION: ${MC_VERSION:-LATEST}
+      MEMORY: ${MC_MEMORY:-2G}
+      ENABLE_RCON: "true"
+      RCON_PASSWORD_FILE: /run/secrets/rcon_password
+    secrets:
+      - rcon_password
+    volumes:
+      - mc-main-data:/data
+    labels:
+      mcd.managed: "true"
+      mcd.server-id: main
+      mcd.server-name: "Serveur principal"
+    networks:
+      - game
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  # Réseau sans accès Internet : seul le dashboard parle au socket-proxy.
+  docker-api:
+    internal: true
+  game: {}
+
+volumes:
+  caddy-data:
+  caddy-config:
+  dashboard-data:
+  mc-main-data:
+
+secrets:
+  rcon_password:
+    file: ./secrets/rcon_password.txt

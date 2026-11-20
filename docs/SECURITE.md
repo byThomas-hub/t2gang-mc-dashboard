@@ -1,0 +1,44 @@
+# Sécurité : ce qui est en place
+
+Mis à jour à chaque étape. Étape 1 :
+
+## Authentification
+- Mots de passe hachés en **argon2id** (m=19 Mio, t=2), 12 caractères minimum.
+- **2FA TOTP obligatoire pour l'admin** : tant qu'elle n'est pas configurée puis validée, la session
+  est « en attente » et toutes les routes renvoient 403, sauf celles de la 2FA. Un code déjà utilisé est
+  refusé (anti-rejeu).
+- Après la 2FA, on émet un **nouveau jeton de session** : un jeton volé avant la 2FA ne sert à rien.
+- Compte inconnu ou mauvais mot de passe : même message et même durée de réponse.
+- **Limitation** : 5 essais par minute et par IP sur la connexion et la 2FA, et blocage du compte
+  15 minutes après 8 échecs.
+- Comptes créés **uniquement en ligne de commande** dans le conteneur : il n'y a pas de page
+  d'inscription. Mots de passe saisis masqués, jamais en argument.
+
+## Sessions et CSRF
+- Cookie `__Host-mcd_session` : `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`. Seul le hash
+  SHA-256 du jeton est stocké en base.
+- Expiration : 10 min pour finir la 2FA, 24 h d'inactivité, 7 jours au maximum.
+- CSRF : toute requête qui modifie quelque chose doit venir de `PUBLIC_ORIGIN` (en-tête `Origin`), y
+  compris la connexion. Une fois connecté, il faut aussi un jeton CSRF lié à la session
+  (`X-CSRF-Token`).
+
+## Autorisations
+- Chaque route `/api` déclare son accès (`public`, `pending`, `authenticated` ou une permission). Une
+  route qui l'oublie **empêche le serveur de démarrer**.
+- Rôles admin, modérateur et lecteur, définis dans `packages/shared/src/permissions.ts`.
+
+## Infrastructure
+- Docker est accessible **uniquement** via `docker-socket-proxy`, sur un réseau interne sans Internet.
+  Le socket est monté en lecture seule. Étape 1 : lecture seule (`CONTAINERS=1`, `POST=0`).
+- Le dashboard tourne en utilisateur non-root, sans aucune capability (`cap_drop: ALL`,
+  `no-new-privileges`).
+- Ports publiés : 80, 443 (Caddy) et 25565. RCON et le port 3000 ne sont **pas** publiés.
+- Seule l'IP de Caddy peut fournir `X-Forwarded-For` (`TRUST_PROXY`) : un client ne peut pas usurper
+  son IP pour contourner la limitation.
+- En-têtes de sécurité (CSP stricte, `frame-ancestors 'none'`, `nosniff`…) et HSTS via Caddy.
+- Secrets dans `secrets/`, montés en secrets Docker, jamais dans Git. Logs avec masquage des cookies,
+  jetons, mots de passe et codes.
+
+## À faire (étapes suivantes)
+- Chiffrer les secrets TOTP en base avec une clé hors base (étape 9).
+- Codes de secours 2FA (étape 9). En attendant : `cli.js reset-2fa`.

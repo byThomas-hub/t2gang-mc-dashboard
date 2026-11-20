@@ -1,0 +1,15 @@
+{
+	# Pas de télémétrie ni d'en-tête révélant le serveur
+	admin off
+}
+
+{$DASHBOARD_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	reverse_proxy dashboard:3000
+}
