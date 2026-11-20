@@ -105,6 +105,9 @@ networks:
     ipam:
       config:
         - subnet: 172.30.0.0/24
+          # Adresses automatiques prises dans .128-.255 : 172.30.0.2 reste
+          # réservée à Caddy, même si un autre conteneur démarre avant lui.
+          ip_range: 172.30.0.128/25
   # Réseau sans accès Internet : seul le dashboard parle au socket-proxy.
   docker-api:
     internal: true
