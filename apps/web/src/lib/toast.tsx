@@ -5,15 +5,17 @@ interface Toast {
   id: number;
   tone: Tone;
   text: string;
+  image?: string;
 }
 
-const ToastContext = createContext<(tone: Tone, text: string) => void>(() => {});
+type Push = (tone: Tone, text: string, opts?: { image?: string }) => void;
+const ToastContext = createContext<Push>(() => {});
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const push = useCallback((tone: Tone, text: string) => {
+  const push = useCallback<Push>((tone, text, opts) => {
     const id = Date.now() + Math.random();
-    setToasts((t) => [...t.slice(-3), { id, tone, text }]);
+    setToasts((t) => [...t.slice(-3), { id, tone, text, image: opts?.image }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === 'error' ? 7000 : 4000);
   }, []);
 
@@ -22,8 +24,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className={`toast toast-${t.tone}`}>
-            {t.text}
+          <div key={t.id} className={`toast toast-${t.tone} ${t.image ? 'toast-with-image' : ''}`}>
+            {t.image && <img src={t.image} alt="" />}
+            <span>{t.text}</span>
           </div>
         ))}
       </div>

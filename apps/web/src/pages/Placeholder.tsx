@@ -1,5 +1,6 @@
-import { Hammer } from 'lucide-react';
 import type { NavItem } from '../nav';
+import { CREW } from '../lib/crew';
+import { CrewSays } from '../components/Crew';
 
 export function Placeholder({ item }: { item: NavItem }) {
   return (
@@ -9,9 +10,10 @@ export function Placeholder({ item }: { item: NavItem }) {
           <h1>{item.label}</h1>
         </div>
       </div>
-      <div className="card empty">
-        <Hammer size={28} />
-        <p>Cette section arrive à l'étape {item.step} du plan.</p>
+      <div className="card">
+        <CrewSays member={CREW[(item.step ?? 0) % CREW.length]}>
+          « {item.label} » arrive à l’étape {item.step} du plan. On s’en occupe !
+        </CrewSays>
       </div>
     </div>
   );
@@ -20,8 +22,8 @@ export function Placeholder({ item }: { item: NavItem }) {
 export function NotFound() {
   return (
     <div className="page">
-      <div className="card empty">
-        <p>Page introuvable.</p>
+      <div className="card">
+        <CrewSays member={CREW[1]}>Page introuvable… Tu t’es perdu dans le Nether ?</CrewSays>
       </div>
     </div>
   );

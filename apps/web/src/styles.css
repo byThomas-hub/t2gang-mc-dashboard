@@ -1007,6 +1007,403 @@ nav {
   gap: 0.5rem;
 }
 
+/* ── L'équipe : avatars de Thomas et Téo ───────────────────── */
+.brand-t2 {
+  color: var(--accent-strong);
+  letter-spacing: 0.04em;
+}
+.avatar-img {
+  border-radius: 50%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  background: var(--bg-hover);
+}
+
+/* Page de connexion : portraits de part et d'autre */
+.auth-scene {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5rem;
+  width: 100%;
+}
+.auth-faces {
+  display: flex;
+}
+.auth-faces img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-elev);
+  image-rendering: pixelated;
+  animation: face-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.auth-faces img + img {
+  margin-left: -10px;
+  animation-delay: 0.12s;
+}
+@keyframes face-pop {
+  from {
+    transform: scale(0.4) translateY(8px);
+    opacity: 0;
+  }
+}
+.portrait-card {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  animation:
+    portrait-in 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both,
+    float 5.5s ease-in-out 0.7s infinite;
+}
+.portrait-right {
+  animation-delay: 0.15s, 1.6s;
+}
+.portrait-frame {
+  width: 200px;
+  aspect-ratio: 300 / 314;
+  padding: 6px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, var(--crew), #1b1f27 75%);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+  transform: rotate(-3deg);
+  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.portrait-right .portrait-frame {
+  transform: rotate(3deg);
+}
+.portrait-card:hover .portrait-frame {
+  transform: rotate(0) scale(1.05) translateY(-4px);
+}
+.portrait-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 13px;
+  image-rendering: pixelated;
+  object-fit: cover;
+}
+.portrait-card figcaption {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+.portrait-name {
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+.portrait-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.portrait-nope .portrait-frame {
+  animation: nope 0.6s ease;
+}
+@keyframes portrait-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+}
+@keyframes float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+@keyframes nope {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20%,
+  60% {
+    translate: -8px;
+  }
+  40%,
+  80% {
+    translate: 8px;
+  }
+}
+@media (max-width: 1000px) {
+  .portrait-card {
+    display: none;
+  }
+}
+
+/* Personnages en pied */
+.sprite {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.sprite-body {
+  display: block;
+  transform-origin: 50% 100%;
+}
+.sprite-body img {
+  display: block;
+  image-rendering: pixelated;
+  user-select: none;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+  transition: filter 0.4s;
+}
+.sprite-shadow {
+  width: 60%;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.4);
+}
+/* En ligne : léger rebond « pixel » (par paliers) */
+.sprite-idle .sprite-body img {
+  animation: bob 1.2s steps(2, jump-none) var(--delay, 0ms) infinite;
+}
+/* Démarrage : petits pas rapides */
+.sprite-busy .sprite-body img {
+  animation: bob 0.4s steps(2, jump-none) var(--delay, 0ms) infinite;
+}
+/* Compte à rebours : il s'agite */
+.sprite-alert .sprite-body img {
+  animation: jitter 0.25s steps(2, jump-none) infinite;
+}
+/* Arrêté : grisé, il pique du nez */
+.sprite-sleep .sprite-body img {
+  filter: grayscale(0.85) brightness(0.7) drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+  transform: rotate(-4deg) translateY(3px);
+}
+.sprite:hover .sprite-body img {
+  filter: brightness(1.12) drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+}
+.sprite-jump {
+  animation: jump 0.55s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes bob {
+  0% {
+    translate: 0 0;
+  }
+  100% {
+    translate: 0 -3px;
+  }
+}
+@keyframes jitter {
+  0% {
+    translate: -1px 0;
+  }
+  100% {
+    translate: 1px -2px;
+  }
+}
+@keyframes jump {
+  0% {
+    transform: translateY(0) scale(1.08, 0.92);
+  }
+  40% {
+    transform: translateY(-18px) scale(0.95, 1.06);
+  }
+  75% {
+    transform: translateY(0) scale(1.06, 0.94);
+  }
+  100% {
+    transform: none;
+  }
+}
+.bubble,
+.sprite-mark,
+.zzz {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.bubble {
+  width: max-content;
+  max-width: 180px;
+  padding: 0.4rem 0.6rem;
+  border-radius: 10px;
+  background: #f4efe6;
+  color: #1a1a1a;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  animation: bubble-in 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  border: 6px solid transparent;
+  border-top-color: #f4efe6;
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+}
+.sprite-mark {
+  font: 900 1.4rem/1 var(--mono);
+  color: var(--warn);
+  text-shadow: 0 2px 0 #000;
+  animation: bob 0.3s steps(2, jump-none) infinite;
+}
+.zzz {
+  display: flex;
+  gap: 2px;
+  font: 800 0.8rem/1 var(--mono);
+  color: var(--text-muted);
+}
+.zzz i {
+  font-style: normal;
+  animation: zzz 2.4s ease-in-out infinite;
+}
+.zzz i:nth-child(2) {
+  animation-delay: 0.4s;
+}
+.zzz i:nth-child(3) {
+  animation-delay: 0.8s;
+  font-size: 1rem;
+}
+@keyframes zzz {
+  0% {
+    opacity: 0;
+    transform: translate(0, 6px);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, -12px);
+  }
+}
+.crew-stage {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+/* Tableau de bord : les personnages sur la carte du serveur */
+.sh-top {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+}
+.sh-crew {
+  order: 2;
+  flex: none;
+  margin: -0.5rem 0 -0.4rem;
+}
+
+/* Personnage qui parle (pages à venir, états vides) */
+.crew-says {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  padding: 0.5rem 0.25rem 0.25rem;
+}
+.crew-says-bubble {
+  position: relative;
+  margin-bottom: 2.4rem;
+  padding: 0.85rem 1rem;
+  max-width: 460px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  animation: bubble-in 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) 0.2s both;
+}
+.crew-says-bubble strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--accent-strong);
+}
+.crew-says-bubble::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  bottom: 14px;
+  width: 14px;
+  height: 14px;
+  background: var(--bg);
+  border-left: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  transform: rotate(45deg);
+}
+
+/* Chargement */
+.crew-loader {
+  display: flex;
+  gap: 0.6rem;
+}
+.crew-loader img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  image-rendering: pixelated;
+  animation: hop 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) infinite alternate;
+}
+.crew-loader img + img {
+  animation-delay: 0.45s;
+}
+@keyframes hop {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-14px);
+  }
+}
+
+/* Toast avec avatar */
+.toast-with-image {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.toast-with-image img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  image-rendering: pixelated;
+  animation: face-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait-card,
+  .sprite-body img,
+  .sprite-jump,
+  .zzz i,
+  .crew-loader img,
+  .auth-faces img,
+  .sprite-mark {
+    animation: none !important;
+  }
+}
+
 /* ── Téléphone ──────────────────────────────────────────── */
 @media (max-width: 860px) {
   .shell {
@@ -1055,6 +1452,20 @@ nav {
   }
   .sh-stats {
     grid-template-columns: 1fr;
+  }
+  .sh-top {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+  .sh-crew {
+    order: 0;
+    margin: 0;
+  }
+  .sh-crew .sprite-body img {
+    height: 72px !important;
+  }
+  .crew-says .sprite-body img {
+    height: 72px !important;
   }
   .power-sep {
     display: none;

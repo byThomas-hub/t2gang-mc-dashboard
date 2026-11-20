@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
+import { CrewLoader } from './components/Crew';
 import { useAuth } from './lib/auth';
 import { ServerProvider } from './lib/server';
 import { NAV } from './nav';
@@ -20,7 +21,7 @@ export function App() {
   if (loading) {
     return (
       <div className="auth-page">
-        <div className="spinner" aria-label="Chargement" />
+        <CrewLoader />
       </div>
     );
   }

@@ -5,6 +5,9 @@ import { ROLE_LABELS } from '@mcd/shared';
 import { useAuth } from '../lib/auth';
 import { useServer } from '../lib/server';
 import { stateLabel, stateTone } from './ServerHeader';
+import { Avatar } from './Crew';
+import { crewFor } from '../lib/crew';
+import { useToast } from '../lib/toast';
 import { NAV } from '../nav';
 
 export function Layout() {
@@ -14,6 +17,22 @@ export function Layout() {
   const location = useLocation();
 
   useEffect(() => setOpen(false), [location.pathname]);
+
+  // Petit mot d'accueil, une fois par session de navigateur
+  const toast = useToast();
+  useEffect(() => {
+    if (!me) return;
+    try {
+      if (sessionStorage.getItem('mcd.greeted') === String(me.user.id)) return;
+      sessionStorage.setItem('mcd.greeted', String(me.user.id));
+    } catch {
+      /* stockage indisponible : on salue quand même */
+    }
+    const member = crewFor(me.user.username);
+    const hour = new Date().getHours();
+    const hello = hour < 5 || hour >= 18 ? 'Bonsoir' : 'Salut';
+    toast('success', `${hello} ${member?.name ?? me.user.username}, bienvenue au QG !`, { image: member?.face });
+  }, [me, toast]);
 
   return (
     <div className="shell">
@@ -77,9 +96,9 @@ export function Layout() {
 
         <div className="sidebar-footer">
           <div className="me">
-            <div className="avatar">{me?.user.username.slice(0, 1).toUpperCase()}</div>
+            {me && <Avatar username={me.user.username} size={34} />}
             <div>
-              <div className="me-name">{me?.user.username}</div>
+              <div className="me-name">{(me && crewFor(me.user.username)?.name) ?? me?.user.username}</div>
               <div className="me-role">{me && ROLE_LABELS[me.user.role]}</div>
             </div>
           </div>

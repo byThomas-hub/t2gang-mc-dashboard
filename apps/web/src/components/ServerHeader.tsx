@@ -6,6 +6,15 @@ import { useAuth } from '../lib/auth';
 import { formatBytes, formatDuration, formatNumber } from '../lib/format';
 import { useServer } from '../lib/server';
 import { useToast } from '../lib/toast';
+import { CrewStage, type SpriteMood } from './Crew';
+
+/** Humeur des personnages selon l'état du serveur. */
+function moodOf(s: ServerStatus): SpriteMood {
+  if (s.pendingAction) return 'alert';
+  if (s.state === 'running') return s.health === 'starting' ? 'busy' : s.health === 'unhealthy' ? 'alert' : 'idle';
+  if (s.state === 'restarting') return 'busy';
+  return 'sleep';
+}
 
 export const STATE_LABEL: Record<ContainerState, string> = {
   running: 'En ligne',
@@ -126,6 +135,9 @@ export function ServerHeader({ status }: { status: ServerStatus }) {
   return (
     <section className="card server-header">
       <div className="sh-top">
+        <div className="sh-crew">
+          <CrewStage mood={moodOf(status)} height={92} />
+        </div>
         <div className="grow">
           <div className="sh-title">
             <h1>{status.name}</h1>

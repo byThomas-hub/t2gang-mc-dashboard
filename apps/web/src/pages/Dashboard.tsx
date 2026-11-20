@@ -1,10 +1,12 @@
-import { RefreshCw, Server, TriangleAlert } from 'lucide-react';
+import { RefreshCw, TriangleAlert } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useServer } from '../lib/server';
 import { Console } from '../components/Console';
 import { CountdownSettings } from '../components/CountdownSettings';
 import { PowerControls } from '../components/PowerControls';
 import { ServerHeader } from '../components/ServerHeader';
+import { CrewSays } from '../components/Crew';
+import { CREW } from '../lib/crew';
 
 /** États communs : Docker injoignable, aucun serveur, chargement. Renvoie null si tout va bien. */
 export function ServerGate() {
@@ -42,11 +44,10 @@ export function ServerGate() {
   }
   if (!listLoading && servers.length === 0) {
     return (
-      <div className="card empty">
-        <Server size={28} />
-        <p>
+      <div className="card">
+        <CrewSays member={CREW[0]}>
           Aucun serveur trouvé. Les conteneurs Minecraft doivent porter le label <code>mcd.managed=true</code>.
-        </p>
+        </CrewSays>
       </div>
     );
   }

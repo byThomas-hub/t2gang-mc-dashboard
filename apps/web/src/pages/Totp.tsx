@@ -5,9 +5,8 @@ import { useAuth } from '../lib/auth';
 import { useToast } from '../lib/toast';
 import { AuthCard } from './Login';
 
-function CodeForm({ endpoint, cta }: { endpoint: string; cta: string }) {
+function CodeForm({ endpoint, cta, onError }: { endpoint: string; cta: string; onError?: () => void }) {
   const { refresh, logout } = useAuth();
-  const toast = useToast();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -19,10 +18,10 @@ function CodeForm({ endpoint, cta }: { endpoint: string; cta: string }) {
     try {
       await api<LoginResponse>(endpoint, { method: 'POST', body: { code } });
       await refresh();
-      toast('success', 'Connexion sécurisée réussie.');
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : 'Erreur inattendue.');
       setCode('');
+      onError?.();
       if (err instanceof ApiRequestError && err.status === 401 && err.code === 'unauthenticated') await refresh();
     } finally {
       setBusy(false);
@@ -57,9 +56,10 @@ function CodeForm({ endpoint, cta }: { endpoint: string; cta: string }) {
 }
 
 export function TotpVerify() {
+  const [nope, setNope] = useState(0);
   return (
-    <AuthCard title="Validation en deux étapes" subtitle="Saisis le code affiché par ton application d'authentification.">
-      <CodeForm endpoint="/api/auth/totp/verify" cta="Valider" />
+    <AuthCard title="Validation en deux étapes" subtitle="Saisis le code affiché par ton application d'authentification." nope={nope}>
+      <CodeForm endpoint="/api/auth/totp/verify" cta="Valider" onError={() => setNope((n) => n + 1)} />
     </AuthCard>
   );
 }
@@ -67,6 +67,7 @@ export function TotpVerify() {
 export function TotpSetup() {
   const [setup, setSetup] = useState<TotpSetupResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [nope, setNope] = useState(0);
   const toast = useToast();
 
   const started = useRef(false);
@@ -83,6 +84,7 @@ export function TotpSetup() {
 
   return (
     <AuthCard
+      nope={nope}
       title="Active la 2FA"
       subtitle="Obligatoire pour un administrateur. Scanne le QR code avec une appli comme Aegis, 2FAS, Google Authenticator ou 1Password."
     >
@@ -107,7 +109,7 @@ export function TotpSetup() {
           </details>
         </div>
       )}
-      <CodeForm endpoint="/api/auth/totp/confirm" cta="Activer et continuer" />
+      <CodeForm endpoint="/api/auth/totp/confirm" cta="Activer et continuer" onError={() => setNope((n) => n + 1)} />
     </AuthCard>
   );
 }
