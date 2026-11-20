@@ -1,11 +1,18 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
 import { useAuth } from './lib/auth';
+import { ServerProvider } from './lib/server';
 import { NAV } from './nav';
+import { ConsolePage } from './pages/ConsolePage';
+import { Dashboard } from './pages/Dashboard';
 import { Login } from './pages/Login';
-import { Overview } from './pages/Overview';
 import { NotFound, Placeholder } from './pages/Placeholder';
 import { TotpSetup, TotpVerify } from './pages/Totp';
+
+/** Pages déjà construites ; les autres sections affichent « arrive à l'étape N ». */
+const BUILT: Record<string, React.ReactNode> = {
+  '/console': <ConsolePage />,
+};
 
 export function App() {
   const { loading, me, can } = useAuth();
@@ -24,15 +31,18 @@ export function App() {
   const items = NAV.flatMap((g) => g.items).filter((i) => i.path !== '/' && can(i.permission));
 
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route index element={<Overview />} />
-        {items.map((item) => (
-          <Route key={item.path} path={item.path} element={<Placeholder item={item} />} />
-        ))}
-        <Route path="/login" element={<Navigate to="/" replace />} />
-        <Route path="*" element={<NotFound />} />
-      </Route>
-    </Routes>
+    <ServerProvider>
+      <Routes>
+        {can('console.read') && <Route path="/console/fenetre" element={<ConsolePage popout />} />}
+        <Route element={<Layout />}>
+          <Route index element={<Dashboard />} />
+          {items.map((item) => (
+            <Route key={item.path} path={item.path} element={BUILT[item.path] ?? <Placeholder item={item} />} />
+          ))}
+          <Route path="/login" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </ServerProvider>
   );
 }

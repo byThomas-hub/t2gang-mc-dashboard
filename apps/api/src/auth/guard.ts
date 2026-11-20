@@ -57,7 +57,12 @@ export function registerGuard(app: FastifyInstance, db: Db, config: Config) {
     if (!access) return; // fichiers statiques de l'interface, 404…
 
     // 1. Anti-CSRF niveau 1 : toute requête qui modifie quelque chose doit venir de notre origine.
-    //    Couvre aussi /login et la 2FA, qui n'ont pas encore de session.
+    //    Couvre aussi /login et la 2FA, qui n'ont pas encore de session, et les WebSockets
+    //    (un autre site pourrait sinon ouvrir la console avec le cookie de l'utilisateur).
+    const isWebSocket = req.headers.upgrade?.toLowerCase() === 'websocket';
+    if (isWebSocket && req.headers.origin !== config.publicOrigin) {
+      return deny(reply, 403, 'bad_origin', 'Requête refusée : origine inconnue.');
+    }
     if (UNSAFE_METHODS.has(req.method)) {
       const origin = req.headers.origin;
       const fetchSite = req.headers['sec-fetch-site'];

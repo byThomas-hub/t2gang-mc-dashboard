@@ -51,6 +51,18 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX audit_at ON audit_log(at);
   `,
+  `
+  -- Réglages propres au dashboard pour chaque serveur (adresse affichée, messages…)
+  CREATE TABLE server_meta (
+    server_id        TEXT PRIMARY KEY,
+    public_host      TEXT,
+    custom_address   TEXT,
+    restart_message  TEXT,
+    stop_message     TEXT,
+    countdown_mode   TEXT CHECK (countdown_mode IN ('tellraw','say')),
+    updated_at       INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function openDb(dataDir: string, filename = 'dashboard.db'): Db {

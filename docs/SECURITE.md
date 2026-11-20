@@ -1,6 +1,6 @@
 # Sécurité : ce qui est en place
 
-Mis à jour à chaque étape. Étape 1 :
+Mis à jour à chaque étape (état après l'étape 2).
 
 ## Authentification
 - Mots de passe hachés en **argon2id** (m=19 Mio, t=2), 12 caractères minimum.
@@ -27,9 +27,25 @@ Mis à jour à chaque étape. Étape 1 :
   route qui l'oublie **empêche le serveur de démarrer**.
 - Rôles admin, modérateur et lecteur, définis dans `packages/shared/src/permissions.ts`.
 
+## Pilotage du serveur (étape 2)
+- Commandes Minecraft envoyées **uniquement par RCON**, jamais par un shell. Les caractères de contrôle
+  (retour à la ligne…) sont refusés : impossible de glisser une 2e commande. 1000 caractères maximum.
+- Messages du compte à rebours encodés en JSON pour `tellraw` (pas d'injection de texte formaté).
+- Arrêt forcé réservé à l'admin (permission `server.kill`), avec confirmation explicite.
+- Chaque action (démarrage, arrêt, commande…) est enregistrée dans l'historique : qui, IP, quand.
+- Console en direct par WebSocket, en lecture seule. Elle vérifie l'origine (pas de « cross-site
+  WebSocket hijacking »), revérifie la session chaque minute et se ferme si elle expire. Les commandes
+  passent par l'API classique, avec le jeton CSRF.
+
 ## Infrastructure
 - Docker est accessible **uniquement** via `docker-socket-proxy`, sur un réseau interne sans Internet.
-  Le socket est monté en lecture seule. Étape 1 : lecture seule (`CONTAINERS=1`, `POST=0`).
+  Le socket est monté en lecture seule.
+- Le proxy utilise **nos propres règles** (`deploy/docker-proxy.cfg`), car les variables de l'image
+  obligeraient à ouvrir `POST=1`, qui autorise aussi la création de conteneurs (= root sur le VPS).
+  Liste blanche : lecture de la liste des conteneurs, de leur détail, logs et stats, plus
+  `start`/`stop`/`restart`/`kill`. Tout le reste est refusé (création, `exec`, suppression, images,
+  volumes, `/info`…), et un nom de conteneur ne peut pas contenir `..`.
+- Le dashboard ne pilote que les conteneurs portant les labels `mcd.managed=true` et `mcd.server-id`.
 - Le dashboard tourne en utilisateur non-root, sans aucune capability (`cap_drop: ALL`,
   `no-new-privileges`).
 - Ports publiés : 80, 443 (Caddy) et 25565. RCON et le port 3000 ne sont **pas** publiés.

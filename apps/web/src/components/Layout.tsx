@@ -3,10 +3,13 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 import { LogOut, Menu, X } from 'lucide-react';
 import { ROLE_LABELS } from '@mcd/shared';
 import { useAuth } from '../lib/auth';
+import { useServer } from '../lib/server';
+import { stateLabel, stateTone } from './ServerHeader';
 import { NAV } from '../nav';
 
 export function Layout() {
   const { me, logout, can } = useAuth();
+  const { servers, serverId, select, status } = useServer();
   const [open, setOpen] = useState(false);
   const location = useLocation();
 
@@ -31,6 +34,27 @@ export function Layout() {
             <X size={18} />
           </button>
         </div>
+
+        {servers.length > 0 && (
+          <div className="server-switch">
+            {servers.length > 1 ? (
+              <select value={serverId ?? ''} onChange={(e) => select(e.target.value)} aria-label="Serveur">
+                {servers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="server-switch-name">{servers[0]!.name}</span>
+            )}
+            {status && (
+              <span className={`pill pill-${stateTone(status)} pill-xs`} title={stateLabel(status)}>
+                <span className="dot" />
+              </span>
+            )}
+          </div>
+        )}
 
         <nav>
           {NAV.map((group) => {

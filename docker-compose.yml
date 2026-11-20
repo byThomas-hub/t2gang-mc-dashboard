@@ -42,6 +42,8 @@ services:
       # l'IP réelle des clients sert à la limitation des connexions et à l'historique.
       TRUST_PROXY: 172.30.0.2
       DOCKER_HOST: http://socket-proxy:2375
+      # Adresse publique du jeu affichée dans le dashboard (modifiable dans l'interface)
+      PUBLIC_GAME_HOST: ${PUBLIC_GAME_HOST:-localhost}
       RCON_PASSWORD_FILE: /run/secrets/rcon_password
     secrets:
       - rcon_password
@@ -58,16 +60,17 @@ services:
     cap_drop:
       - ALL
 
-  # Proxy filtrant devant l'API Docker. Étape 1 : lecture seule (lister les
-  # conteneurs). Les droits start/stop/restart seront ajoutés à l'étape 2.
+  # Proxy filtrant devant l'API Docker. Ses règles sont dans deploy/docker-proxy.cfg :
+  # lecture des conteneurs, logs, stats, et seulement start/stop/restart/kill en écriture.
+  # Aucune création de conteneur, aucun exec, aucune image, aucun volume.
   socket-proxy:
     image: tecnativa/docker-socket-proxy:3.4
     restart: unless-stopped
     environment:
-      CONTAINERS: 1
-      POST: 0
+      DISABLE_IPV6: 1
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./deploy/docker-proxy.cfg:/usr/local/etc/haproxy/haproxy.cfg.template:ro
     networks:
       - docker-api
     security_opt:

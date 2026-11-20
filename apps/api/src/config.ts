@@ -13,6 +13,7 @@ const EnvSchema = z.object({
   COOKIE_SECURE: z.enum(['true', 'false']).default('true'),
   DOCKER_HOST: z.url().optional(),
   RCON_PASSWORD_FILE: z.string().optional(),
+  PUBLIC_GAME_HOST: z.string().default('localhost'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -27,6 +28,7 @@ export type Config = {
   cookieSecure: boolean;
   dockerHost?: string;
   rconPasswordFile?: string;
+  publicGameHost: string;
   logLevel: string;
 };
 
@@ -52,6 +54,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     cookieSecure,
     dockerHost: e.DOCKER_HOST,
     rconPasswordFile: e.RCON_PASSWORD_FILE,
+    publicGameHost: e.PUBLIC_GAME_HOST,
     logLevel: e.LOG_LEVEL,
   };
 }

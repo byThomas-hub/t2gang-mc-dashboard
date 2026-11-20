@@ -4,11 +4,14 @@ import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
-import type { Config } from './config.js';
+import websocket from '@fastify/websocket';
+import { readSecretFile, type Config } from './config.js';
 import type { Db } from './db.js';
 import { registerGuard } from './auth/guard.js';
 import { purgeExpiredSessions } from './auth/sessions.js';
 import type { DockerClient } from './lib/docker.js';
+import { RconClient } from './lib/rcon.js';
+import { ServerManager, type RconFactory } from './lib/servers.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerServerRoutes } from './routes/servers.js';
 
@@ -16,9 +19,11 @@ export interface AppDeps {
   config: Config;
   db: Db;
   docker: DockerClient;
+  /** Remplaçable dans les tests ; par défaut, vrai client RCON (mot de passe lu à chaque connexion). */
+  rconFactory?: RconFactory;
 }
 
-export async function buildApp({ config, db, docker }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, db, docker, rconFactory }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     // Seul le reverse proxy déclaré peut fournir l'IP du client (X-Forwarded-For).
     trustProxy: config.trustProxy === false ? false : config.trustProxy,
@@ -61,10 +66,20 @@ export async function buildApp({ config, db, docker }: AppDeps): Promise<Fastify
   });
   await app.register(cookie);
   await app.register(rateLimit, { global: false });
+  await app.register(websocket, { options: { maxPayload: 4096 } });
+
+  const servers = new ServerManager(
+    db,
+    docker,
+    rconFactory ?? ((host, port) => new RconClient(host, port, () => readSecretFile(config.rconPasswordFile))),
+    { publicHost: config.publicGameHost },
+    app.log,
+  );
+  app.addHook('onClose', async () => servers.close());
 
   registerGuard(app, db, config);
   registerAuthRoutes(app, db, config);
-  registerServerRoutes(app, docker);
+  registerServerRoutes(app, db, docker, servers);
 
   app.get('/api/health', { config: { access: { kind: 'public' } } }, async () => ({ ok: true }));
 

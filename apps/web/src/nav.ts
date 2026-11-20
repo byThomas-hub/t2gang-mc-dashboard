@@ -38,8 +38,8 @@ export const NAV: NavGroup[] = [
   {
     label: 'Serveur',
     items: [
-      { path: '/', label: "Vue d'ensemble", icon: LayoutDashboard, permission: 'server.view' },
-      { path: '/console', label: 'Console', icon: SquareTerminal, permission: 'console.read', step: 2 },
+      { path: '/', label: 'Tableau de bord', icon: LayoutDashboard, permission: 'server.view' },
+      { path: '/console', label: 'Console', icon: SquareTerminal, permission: 'console.read' },
       { path: '/joueurs', label: 'Joueurs', icon: Users, permission: 'players.view', step: 4 },
       { path: '/logs', label: 'Logs', icon: FileText, permission: 'logs.read', step: 4 },
       { path: '/monitoring', label: 'Monitoring', icon: Gauge, permission: 'server.view', step: 8 },

@@ -5,25 +5,12 @@ import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { openDb, type Db } from '../src/db.js';
 import { createUser } from '../src/auth/users.js';
-import type { DockerClient } from '../src/lib/docker.js';
+import { createFakeDocker } from './helpers.js';
 
 const ORIGIN = 'https://mc.example.test';
 const PASSWORD = 'un-mot-de-passe-solide';
 
-const fakeDocker: DockerClient = {
-  ping: async () => true,
-  listServers: async () => [
-    {
-      id: 'main',
-      name: 'Serveur principal',
-      containerName: 'mc-main',
-      image: 'itzg/minecraft-server:latest',
-      state: 'running',
-      status: 'Up 2 hours',
-      createdAt: new Date(0).toISOString(),
-    },
-  ],
-};
+const { docker: fakeDocker } = createFakeDocker();
 
 let app: FastifyInstance;
 let db: Db;
