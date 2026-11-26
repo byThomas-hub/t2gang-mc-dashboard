@@ -45,10 +45,14 @@ services:
       # Adresse publique du jeu affichée dans le dashboard (modifiable dans l'interface)
       PUBLIC_GAME_HOST: ${PUBLIC_GAME_HOST:-localhost}
       RCON_PASSWORD_FILE: /run/secrets/rcon_password
+      SERVERS_DIR: /srv/servers
     secrets:
       - rcon_password
     volumes:
       - dashboard-data:/var/lib/mcd
+      # Fichiers des serveurs (un sous-dossier par serveur). Le dashboard n'y accède
+      # qu'à travers ses contrôles de chemins (jamais en dehors du dossier d'un serveur).
+      - ${SERVERS_DIR:-./data/servers}:/srv/servers
     networks:
       - edge
       - docker-api
@@ -95,7 +99,7 @@ services:
     secrets:
       - rcon_password
     volumes:
-      - mc-main-data:/data
+      - ${SERVERS_DIR:-./data/servers}/main:/data
     labels:
       mcd.managed: "true"
       mcd.server-id: main
@@ -120,7 +124,6 @@ volumes:
   caddy-data:
   caddy-config:
   dashboard-data:
-  mc-main-data:
 
 secrets:
   rcon_password:

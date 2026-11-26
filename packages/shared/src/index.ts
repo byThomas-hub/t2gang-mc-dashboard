@@ -1,3 +1,5 @@
 export * from './permissions.js';
 export * from './api.js';
 export * from './server.js';
+export * from './files.js';
+export * from './settings.js';

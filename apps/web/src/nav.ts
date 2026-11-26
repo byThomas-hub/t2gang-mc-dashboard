@@ -49,8 +49,8 @@ export const NAV: NavGroup[] = [
   {
     label: 'Configuration',
     items: [
-      { path: '/parametres', label: 'Paramètres', icon: Settings, permission: 'settings.manage', step: 3 },
-      { path: '/fichiers', label: 'Fichiers', icon: FolderOpen, permission: 'files.manage', step: 3 },
+      { path: '/parametres', label: 'Paramètres', icon: Settings, permission: 'settings.manage' },
+      { path: '/fichiers', label: 'Fichiers', icon: FolderOpen, permission: 'files.manage' },
       { path: '/versions', label: 'Versions', icon: Tags, permission: 'versions.manage', step: 6 },
       { path: '/modpacks', label: 'Modpacks', icon: Package, permission: 'versions.manage', step: 6 },
       { path: '/marketplace', label: 'Marketplace', icon: Puzzle, permission: 'marketplace.manage', step: 7 },

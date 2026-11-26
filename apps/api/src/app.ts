@@ -5,6 +5,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
+import multipart from '@fastify/multipart';
 import { readSecretFile, type Config } from './config.js';
 import type { Db } from './db.js';
 import { registerGuard } from './auth/guard.js';
@@ -12,6 +13,10 @@ import { purgeExpiredSessions } from './auth/sessions.js';
 import type { DockerClient } from './lib/docker.js';
 import { RconClient } from './lib/rcon.js';
 import { ServerManager, type RconFactory } from './lib/servers.js';
+import { FileService } from './lib/files.js';
+import { SettingsService } from './lib/settings.js';
+import { registerFileRoutes } from './routes/files.js';
+import { registerSettingsRoutes } from './routes/settings.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerServerRoutes } from './routes/servers.js';
 
@@ -67,6 +72,8 @@ export async function buildApp({ config, db, docker, rconFactory }: AppDeps): Pr
   await app.register(cookie);
   await app.register(rateLimit, { global: false });
   await app.register(websocket, { options: { maxPayload: 4096 } });
+  // Les limites précises sont fixées par route (taille par fichier, nombre de fichiers).
+  await app.register(multipart, { limits: { fileSize: config.uploadMaxBytes, files: 50, fields: 10, parts: 60 } });
 
   const servers = new ServerManager(
     db,
@@ -81,6 +88,10 @@ export async function buildApp({ config, db, docker, rconFactory }: AppDeps): Pr
   registerAuthRoutes(app, db, config);
   registerServerRoutes(app, db, docker, servers);
 
+  const files = new FileService(config.serversDir);
+  registerFileRoutes(app, db, files, config.uploadMaxBytes);
+  registerSettingsRoutes(app, new SettingsService(db, files, docker, config.serversDir, config.publicOrigin), 250 * 1024 * 1024);
+
   app.get('/api/health', { config: { access: { kind: 'public' } } }, async () => ({ ok: true }));
 
   // En production, l'API sert aussi l'interface compilée (une seule origine = cookies simples).
@@ -89,7 +100,9 @@ export async function buildApp({ config, db, docker, rconFactory }: AppDeps): Pr
     app.setNotFoundHandler((req, reply) => {
       // Seules les navigations (pages de l'appli) reçoivent index.html ; un fichier
       // manquant (/assets/…, /icon.svg) reste une vraie 404.
-      const isNavigation = req.method === 'GET' && !req.url.startsWith('/api') && !/\.[a-z0-9]+(\?|$)/i.test(req.url);
+      // (on ne regarde que le chemin : « /fichiers?fichier=ops.json » est bien une page)
+      const pathname = req.url.split('?')[0] ?? '';
+      const isNavigation = req.method === 'GET' && !pathname.startsWith('/api') && !/\.[a-z0-9]+$/i.test(pathname);
       if (isNavigation) return reply.sendFile('index.html');
       return reply.code(404).send({ error: 'not_found', message: 'Ressource introuvable.' });
     });

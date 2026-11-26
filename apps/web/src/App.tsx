@@ -6,6 +6,8 @@ import { ServerProvider } from './lib/server';
 import { NAV } from './nav';
 import { ConsolePage } from './pages/ConsolePage';
 import { Dashboard } from './pages/Dashboard';
+import { FilesPage } from './pages/Files';
+import { SettingsPage } from './pages/Settings';
 import { Login } from './pages/Login';
 import { NotFound, Placeholder } from './pages/Placeholder';
 import { TotpSetup, TotpVerify } from './pages/Totp';
@@ -13,6 +15,8 @@ import { TotpSetup, TotpVerify } from './pages/Totp';
 /** Pages déjà construites ; les autres sections affichent « arrive à l'étape N ». */
 const BUILT: Record<string, React.ReactNode> = {
   '/console': <ConsolePage />,
+  '/fichiers': <FilesPage />,
+  '/parametres': <SettingsPage />,
 };
 
 export function App() {

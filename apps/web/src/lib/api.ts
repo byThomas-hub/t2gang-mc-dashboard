@@ -4,6 +4,7 @@ let csrfToken: string | undefined;
 export const setCsrfToken = (token: string | undefined) => {
   csrfToken = token;
 };
+export const getCsrfToken = () => csrfToken;
 
 export class ApiRequestError extends Error {
   constructor(

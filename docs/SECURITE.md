@@ -1,6 +1,6 @@
 # Sécurité : ce qui est en place
 
-Mis à jour à chaque étape (état après l'étape 2).
+Mis à jour à chaque étape (état après l'étape 3).
 
 ## Authentification
 - Mots de passe hachés en **argon2id** (m=19 Mio, t=2), 12 caractères minimum.
@@ -37,6 +37,26 @@ Mis à jour à chaque étape (état après l'étape 2).
   WebSocket hijacking »), revérifie la session chaque minute et se ferme si elle expire. Les commandes
   passent par l'API classique, avec le jeton CSRF.
 
+## Fichiers et paramètres (étape 3)
+- Réservés à l'admin (`files.manage`, `settings.manage`) : Téo (modérateur) n'y a pas accès.
+- **Confinement** : chaque chemin est normalisé depuis une racine virtuelle (aucun `..` ne remonte),
+  puis vérifié **après résolution des liens symboliques** : un lien vers l'extérieur est refusé.
+- Exécutables refusés partout (`.sh`, `.bat`, `.exe`, `.so`, `.py`…), `.jar` acceptés seulement dans
+  `plugins/` et `mods/`. Taille d'envoi plafonnée (`UPLOAD_MAX_MB`, 512 Mo par défaut).
+- Archives : extraction vérifiée entrée par entrée (pas de « zip slip », pas de liens, pas d'exécutables,
+  20 Go et 200 000 fichiers au maximum décompressés), sans jamais écraser un fichier existant.
+- Écriture atomique (fichier temporaire puis renommage), vérification de syntaxe JSON/YAML/TOML/properties,
+  et détection de conflit si le serveur a modifié le fichier entre-temps.
+- Suppression = corbeille (30 jours), à côté des serveurs mais hors de leur dossier.
+- `server.properties` : valeurs validées (types, bornes, listes) ; `rcon.*`, `server-port` et
+  `management-server-*` verrouillés ; les secrets ne sont jamais renvoyés au navigateur. Le mot de passe
+  RCON n'est affiché qu'à la demande, et c'est noté dans l'historique.
+- Pack de ressources par URL : seulement `https://` vers une adresse publique, redirections revérifiées
+  (protection SSRF : impossible de viser le proxy Docker, RCON ou le réseau local). 250 Mo max.
+- Le seul point d'entrée public (sans connexion) est le téléchargement du pack par le jeu des joueurs :
+  il ne sert que des fichiers nommés par leur SHA1.
+- Toutes les opérations sont dans l'historique (avant/après pour les paramètres).
+
 ## Infrastructure
 - Docker est accessible **uniquement** via `docker-socket-proxy`, sur un réseau interne sans Internet.
   Le socket est monté en lecture seule.
@@ -48,6 +68,8 @@ Mis à jour à chaque étape (état après l'étape 2).
 - Le dashboard ne pilote que les conteneurs portant les labels `mcd.managed=true` et `mcd.server-id`.
 - Le dashboard tourne en utilisateur non-root, sans aucune capability (`cap_drop: ALL`,
   `no-new-privileges`).
+- Les fichiers des serveurs sont dans `SERVERS_DIR` (un dossier par serveur), partagé entre Minecraft et le
+  dashboard, qui n'y accède qu'à travers ses contrôles de chemins.
 - Ports publiés : 80, 443 (Caddy) et 25565. RCON et le port 3000 ne sont **pas** publiés.
 - Seule l'IP de Caddy peut fournir `X-Forwarded-For` (`TRUST_PROXY`) : un client ne peut pas usurper
   son IP pour contourner la limitation.

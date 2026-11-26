@@ -14,6 +14,8 @@ const EnvSchema = z.object({
   DOCKER_HOST: z.url().optional(),
   RCON_PASSWORD_FILE: z.string().optional(),
   PUBLIC_GAME_HOST: z.string().default('localhost'),
+  SERVERS_DIR: z.string().default('/srv/servers'),
+  UPLOAD_MAX_MB: z.coerce.number().int().min(1).max(10240).default(512),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -29,6 +31,8 @@ export type Config = {
   dockerHost?: string;
   rconPasswordFile?: string;
   publicGameHost: string;
+  serversDir: string;
+  uploadMaxBytes: number;
   logLevel: string;
 };
 
@@ -55,6 +59,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     dockerHost: e.DOCKER_HOST,
     rconPasswordFile: e.RCON_PASSWORD_FILE,
     publicGameHost: e.PUBLIC_GAME_HOST,
+    serversDir: e.SERVERS_DIR,
+    uploadMaxBytes: e.UPLOAD_MAX_MB * 1024 * 1024,
     logLevel: e.LOG_LEVEL,
   };
 }

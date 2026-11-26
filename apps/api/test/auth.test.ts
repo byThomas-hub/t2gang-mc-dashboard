@@ -229,3 +229,20 @@ describe('rôles vérifiés côté serveur', () => {
     expect((await again.req('GET', '/api/auth/me')).statusCode).toBe(401);
   });
 });
+
+describe('interface (pages de l’application)', () => {
+  it('un lien direct avec un paramètre contenant un point renvoie la page, pas une 404', async () => {
+    const { mkdtemp, writeFile, mkdir } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const dist = await mkdtemp(join(tmpdir(), 'mcd-web-'));
+    await mkdir(join(dist, 'assets'));
+    await writeFile(join(dist, 'index.html'), '<!doctype html><title>app</title>');
+    const db2 = openDb(':memory:');
+    const a = await buildApp({ config: loadConfig({ NODE_ENV: 'test', PUBLIC_ORIGIN: ORIGIN, WEB_DIST: dist }), db: db2, docker: fakeDocker });
+    expect((await a.inject({ url: '/fichiers?fichier=ops.json' })).statusCode).toBe(200);
+    expect((await a.inject({ url: '/parametres' })).body).toContain('<title>app</title>');
+    expect((await a.inject({ url: '/assets/absent.js' })).statusCode).toBe(404);
+    await a.close();
+  });
+});
