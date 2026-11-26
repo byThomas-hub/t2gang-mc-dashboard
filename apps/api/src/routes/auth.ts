@@ -5,7 +5,7 @@ import type { Config } from '../config.js';
 import type { Db } from '../db.js';
 import { audit } from '../lib/audit.js';
 import { getDummyHash, verifyPassword } from '../auth/password.js';
-import { createSession, destroySession, elevateSession, setPendingTotp } from '../auth/sessions.js';
+import { createSession, destroySession, elevateSession, REMEMBER_TTL, setPendingTotp } from '../auth/sessions.js';
 import { buildEnrollment, generateTotpSecret, verifyTotp } from '../auth/totp.js';
 import { clearFailures, findUserByName, isLocked, recordFailure, type UserRow } from '../auth/users.js';
 import { sessionCookieName } from '../auth/guard.js';
@@ -13,6 +13,7 @@ import { sessionCookieName } from '../auth/guard.js';
 const LoginBody = z.object({
   username: z.string().trim().min(1).max(64),
   password: z.string().min(1).max(256),
+  remember: z.boolean().optional(),
 });
 const CodeBody = z.object({ code: z.string().trim().min(6).max(10) });
 
@@ -28,13 +29,14 @@ function stageAfterPassword(user: UserRow): AuthStage {
 export function registerAuthRoutes(app: FastifyInstance, db: Db, config: Config) {
   const cookieName = sessionCookieName(config.cookieSecure);
 
-  const setCookie = (reply: FastifyReply, token: string) =>
+  // Sans « se souvenir de moi » : cookie de session, effacé à la fermeture du navigateur.
+  const setCookie = (reply: FastifyReply, token: string, remember: boolean) =>
     reply.setCookie(cookieName, token, {
       path: '/',
       httpOnly: true,
       secure: config.cookieSecure,
       sameSite: 'strict',
-      maxAge: 7 * 24 * 3600,
+      ...(remember ? { maxAge: REMEMBER_TTL / 1000 } : {}),
     });
 
   app.post(
@@ -43,7 +45,7 @@ export function registerAuthRoutes(app: FastifyInstance, db: Db, config: Config)
     async (req, reply) => {
       const body = LoginBody.safeParse(req.body);
       if (!body.success) return reply.code(400).send({ error: 'bad_request', message: 'Identifiants manquants.' });
-      const { username, password } = body.data;
+      const { username, password, remember = false } = body.data;
       const user = findUserByName(db, username);
       const fail = () =>
         reply.code(401).send({ error: 'bad_credentials', message: 'Identifiant ou mot de passe incorrect.' });
@@ -68,8 +70,8 @@ export function registerAuthRoutes(app: FastifyInstance, db: Db, config: Config)
       if (req.session) destroySession(db, req.session.token_hash);
       const stage = stageAfterPassword(user);
       if (stage === 'done') clearFailures(db, user.id);
-      const { token, csrfToken } = createSession(db, user.id, stage, { ip: req.ip, userAgent: req.headers['user-agent'] });
-      setCookie(reply, token);
+      const { token, csrfToken } = createSession(db, user.id, stage, { ip: req.ip, userAgent: req.headers['user-agent'], remember });
+      setCookie(reply, token, remember);
       if (stage === 'done') audit(db, { category: 'auth', action: 'login', userId: user.id, username: user.username, ip: req.ip });
       return { stage, csrfToken } satisfies LoginResponse;
     },
@@ -118,8 +120,8 @@ export function registerAuthRoutes(app: FastifyInstance, db: Db, config: Config)
         user.id,
       );
       clearFailures(db, user.id);
-      const { token, csrfToken } = elevateSession(db, session, 'done');
-      setCookie(reply, token);
+      const { token, csrfToken, remember } = elevateSession(db, session, 'done');
+      setCookie(reply, token, remember);
       audit(db, { category: 'auth', action: 'totp_enabled', userId: user.id, username: user.username, ip: req.ip });
       audit(db, { category: 'auth', action: 'login', userId: user.id, username: user.username, ip: req.ip });
       return { stage: 'done', csrfToken } satisfies LoginResponse;
@@ -145,8 +147,8 @@ export function registerAuthRoutes(app: FastifyInstance, db: Db, config: Config)
       }
       db.prepare('UPDATE users SET totp_last_step = ? WHERE id = ?').run(step, user.id);
       clearFailures(db, user.id);
-      const { token, csrfToken } = elevateSession(db, req.session!, 'done');
-      setCookie(reply, token);
+      const { token, csrfToken, remember } = elevateSession(db, req.session!, 'done');
+      setCookie(reply, token, remember);
       audit(db, { category: 'auth', action: 'login', userId: user.id, username: user.username, ip: req.ip });
       return { stage: 'done', csrfToken } satisfies LoginResponse;
     },

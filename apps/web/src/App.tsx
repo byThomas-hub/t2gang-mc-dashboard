@@ -8,6 +8,10 @@ import { ConsolePage } from './pages/ConsolePage';
 import { Dashboard } from './pages/Dashboard';
 import { FilesPage } from './pages/Files';
 import { SettingsPage } from './pages/Settings';
+import { AccountPage } from './pages/Account';
+import { PlayersPage } from './pages/Players';
+import { LogsPage } from './pages/Logs';
+import { ActivityPage } from './pages/Activity';
 import { Login } from './pages/Login';
 import { NotFound, Placeholder } from './pages/Placeholder';
 import { TotpSetup, TotpVerify } from './pages/Totp';
@@ -17,6 +21,9 @@ const BUILT: Record<string, React.ReactNode> = {
   '/console': <ConsolePage />,
   '/fichiers': <FilesPage />,
   '/parametres': <SettingsPage />,
+  '/joueurs': <PlayersPage />,
+  '/logs': <LogsPage />,
+  '/activite': <ActivityPage />,
 };
 
 export function App() {
@@ -41,6 +48,7 @@ export function App() {
         {can('console.read') && <Route path="/console/fenetre" element={<ConsolePage popout />} />}
         <Route element={<Layout />}>
           <Route index element={<Dashboard />} />
+          <Route path="/compte" element={<AccountPage />} />
           {items.map((item) => (
             <Route key={item.path} path={item.path} element={BUILT[item.path] ?? <Placeholder item={item} />} />
           ))}

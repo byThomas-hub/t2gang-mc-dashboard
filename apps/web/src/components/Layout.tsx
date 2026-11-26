@@ -95,13 +95,13 @@ export function Layout() {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="me">
+          <NavLink to="/compte" className="me" title="Mon compte : clés d’accès, mot de passe">
             {me && <Avatar username={me.user.username} size={34} />}
             <div>
               <div className="me-name">{(me && crewFor(me.user.username)?.name) ?? me?.user.username}</div>
               <div className="me-role">{me && ROLE_LABELS[me.user.role]}</div>
             </div>
-          </div>
+          </NavLink>
           <button className="icon-btn" onClick={() => logout()} aria-label="Se déconnecter" title="Se déconnecter">
             <LogOut size={18} />
           </button>

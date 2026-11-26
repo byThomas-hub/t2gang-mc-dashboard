@@ -1,6 +1,6 @@
 # Sécurité : ce qui est en place
 
-Mis à jour à chaque étape (état après l'étape 3).
+Mis à jour à chaque étape (état après l'étape 4).
 
 ## Authentification
 - Mots de passe hachés en **argon2id** (m=19 Mio, t=2), 12 caractères minimum.
@@ -14,10 +14,21 @@ Mis à jour à chaque étape (état après l'étape 3).
 - Comptes créés **uniquement en ligne de commande** dans le conteneur : il n'y a pas de page
   d'inscription. Mots de passe saisis masqués, jamais en argument.
 
+## Clés d'accès (passkeys)
+- Connexion sans mot de passe avec Windows Hello, Touch ID / Face ID, Android ou une clé USB (WebAuthn).
+  Le dashboard ne stocke que la clé publique ; la clé privée ne quitte jamais l'appareil.
+- Vérification de l'utilisateur obligatoire (biométrie ou code de l'appareil) : la clé compte donc comme
+  double authentification, y compris pour l'admin.
+- Défis à usage unique (5 minutes), liés au domaine du dashboard (une clé créée pour `localhost` ne
+  marchera pas sur le VPS : il faudra en recréer une là-bas).
+- Ajout réservé à une session complète ; ajout et suppression enregistrés dans l'historique.
+
 ## Sessions et CSRF
 - Cookie `__Host-mcd_session` : `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`. Seul le hash
   SHA-256 du jeton est stocké en base.
-- Expiration : 10 min pour finir la 2FA, 24 h d'inactivité, 7 jours au maximum.
+- Expiration : 10 min pour finir la 2FA, 24 h d'inactivité, 7 jours au maximum. Sans « se souvenir de
+  moi », le cookie disparaît à la fermeture du navigateur ; avec, la session dure 30 jours.
+- Changer son mot de passe demande l'ancien et déconnecte les autres appareils.
 - CSRF : toute requête qui modifie quelque chose doit venir de `PUBLIC_ORIGIN` (en-tête `Origin`), y
   compris la connexion. Une fois connecté, il faut aussi un jeton CSRF lié à la session
   (`X-CSRF-Token`).
@@ -57,6 +68,15 @@ Mis à jour à chaque étape (état après l'étape 3).
   il ne sert que des fichiers nommés par leur SHA1.
 - Toutes les opérations sont dans l'historique (avant/après pour les paramètres).
 
+## Joueurs, logs et historique (étape 4)
+- Actions sur les joueurs (op, liste blanche, kick, ban, message) par RCON uniquement, avec pseudo validé
+  (`[A-Za-z0-9_]{1,16}`) et raison sur une seule ligne : pas d'injection de commande.
+- Logs lisibles par tous les rôles ; noms de fichiers validés (seulement `logs/` et `crash-reports/`).
+- Partage mclo.gs (site public) réservé à modérateur et admin, avec confirmation explicite, et noté dans
+  l'historique avec le lien.
+- Têtes des joueurs chargées depuis mc-heads.net (les pseudos et UUID sont envoyés à ce service).
+- Historique lisible par modérateur et admin ; recherche avec échappement des jokers SQL.
+
 ## Infrastructure
 - Docker est accessible **uniquement** via `docker-socket-proxy`, sur un réseau interne sans Internet.
   Le socket est monté en lecture seule.
@@ -76,6 +96,12 @@ Mis à jour à chaque étape (état après l'étape 3).
 - En-têtes de sécurité (CSP stricte, `frame-ancestors 'none'`, `nosniff`…) et HSTS via Caddy.
 - Secrets dans `secrets/`, montés en secrets Docker, jamais dans Git. Logs avec masquage des cookies,
   jetons, mots de passe et codes.
+
+## À vérifier au déploiement (étape 11)
+- L'IP réelle des clients dans l'historique. En local sous Docker Desktop, on voit la passerelle Docker
+  (`172.30.0.128`) au lieu de l'IP du client, ce qui est normal sur Mac ; sur un VPS Linux, l'IP doit être
+  la vraie.
+- Remplacer le mot de passe partagé de thomas/teo, et faire activer une clé d'accès ou la 2FA à Téo.
 
 ## À faire (étapes suivantes)
 - Chiffrer les secrets TOTP en base avec une clé hors base (étape 9).

@@ -56,3 +56,11 @@ export interface ApiError {
   error: string;
   message: string;
 }
+
+export interface PasskeyInfo {
+  id: string;
+  name: string;
+  synced: boolean; // sauvegardée dans le cloud (trousseau iCloud, Google…)
+  createdAt: string;
+  lastUsedAt: string | null;
+}

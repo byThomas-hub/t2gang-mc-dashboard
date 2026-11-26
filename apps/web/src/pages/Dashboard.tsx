@@ -6,6 +6,7 @@ import { CountdownSettings } from '../components/CountdownSettings';
 import { PowerControls } from '../components/PowerControls';
 import { ServerHeader } from '../components/ServerHeader';
 import { CrewSays } from '../components/Crew';
+import { PasskeyNudge } from '../components/PasskeyNudge';
 import { CREW } from '../lib/crew';
 
 /** États communs : Docker injoignable, aucun serveur, chargement. Renvoie null si tout va bien. */
@@ -84,6 +85,7 @@ export function Dashboard() {
         gate
       ) : (
         <div className="stack">
+          <PasskeyNudge />
           <ServerHeader status={status} />
           <PowerControls status={status} />
           {can('console.read') && (

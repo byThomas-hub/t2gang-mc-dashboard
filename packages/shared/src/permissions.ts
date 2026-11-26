@@ -22,6 +22,7 @@ export const PERMISSIONS = [
   'players.view',
   'players.manage', // op, whitelist, kick, ban
   'logs.read',
+  'logs.share', // publier un log sur mclo.gs
   'settings.manage',
   'files.manage',
   'backups.manage',
@@ -41,6 +42,7 @@ const MODERATOR: Permission[] = [
   'server.power',
   'console.write',
   'players.manage',
+  'logs.share',
   'audit.read',
 ];
 

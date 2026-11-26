@@ -17,6 +17,10 @@ import { FileService } from './lib/files.js';
 import { SettingsService } from './lib/settings.js';
 import { registerFileRoutes } from './routes/files.js';
 import { registerSettingsRoutes } from './routes/settings.js';
+import { PlayerService } from './lib/players.js';
+import { LogFileService } from './lib/log-files.js';
+import { registerPlayerRoutes } from './routes/players.js';
+import { registerPasskeyRoutes } from './routes/passkeys.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerServerRoutes } from './routes/servers.js';
 
@@ -86,11 +90,13 @@ export async function buildApp({ config, db, docker, rconFactory }: AppDeps): Pr
 
   registerGuard(app, db, config);
   registerAuthRoutes(app, db, config);
+  registerPasskeyRoutes(app, db, config);
   registerServerRoutes(app, db, docker, servers);
 
   const files = new FileService(config.serversDir);
   registerFileRoutes(app, db, files, config.uploadMaxBytes);
   registerSettingsRoutes(app, new SettingsService(db, files, docker, config.serversDir, config.publicOrigin), 250 * 1024 * 1024);
+  registerPlayerRoutes(app, db, new PlayerService(db, files, servers), new LogFileService(db, files));
 
   app.get('/api/health', { config: { access: { kind: 'public' } } }, async () => ({ ok: true }));
 

@@ -240,6 +240,22 @@ export class ServerManager {
   }
 
   // ── Commandes ─────────────────────────────────────────────────────────
+  /** Commande RCON pour un usage interne (l'appelant journalise lui-même l'action). */
+  async exec(serverId: string, command: string): Promise<string> {
+    const cmd = sanitizeCommand(command);
+    const rcon = await this.rcon(serverId);
+    try {
+      return await rcon.send(cmd);
+    } catch (err) {
+      throw new ServerError((err as Error).message, 502);
+    }
+  }
+
+  async isRunning(serverId: string): Promise<boolean> {
+    const found = await this.docker.findServer(serverId).catch(() => null);
+    return found?.summary.state === 'running';
+  }
+
   async command(serverId: string, command: string, actor: Actor): Promise<string> {
     const cmd = sanitizeCommand(command);
     const rcon = await this.rcon(serverId);

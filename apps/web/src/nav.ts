@@ -40,8 +40,8 @@ export const NAV: NavGroup[] = [
     items: [
       { path: '/', label: 'Tableau de bord', icon: LayoutDashboard, permission: 'server.view' },
       { path: '/console', label: 'Console', icon: SquareTerminal, permission: 'console.read' },
-      { path: '/joueurs', label: 'Joueurs', icon: Users, permission: 'players.view', step: 4 },
-      { path: '/logs', label: 'Logs', icon: FileText, permission: 'logs.read', step: 4 },
+      { path: '/joueurs', label: 'Joueurs', icon: Users, permission: 'players.view' },
+      { path: '/logs', label: 'Logs', icon: FileText, permission: 'logs.read' },
       { path: '/monitoring', label: 'Monitoring', icon: Gauge, permission: 'server.view', step: 8 },
       { path: '/livemap', label: 'Livemap', icon: Map, permission: 'server.view', step: 9 },
     ],
@@ -62,7 +62,7 @@ export const NAV: NavGroup[] = [
     items: [
       { path: '/sauvegardes', label: 'Sauvegardes', icon: Archive, permission: 'backups.manage', step: 5 },
       { path: '/taches', label: 'Tâches planifiées', icon: CalendarClock, permission: 'schedules.manage', step: 5 },
-      { path: '/activite', label: 'Activité', icon: History, permission: 'audit.read', step: 4 },
+      { path: '/activite', label: 'Activité', icon: History, permission: 'audit.read' },
     ],
   },
   {

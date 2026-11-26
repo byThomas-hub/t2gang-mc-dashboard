@@ -6,7 +6,7 @@ interface AuthState {
   loading: boolean;
   me: MeResponse | null;
   refresh: () => Promise<void>;
-  login: (username: string, password: string) => Promise<LoginResponse>;
+  login: (username: string, password: string, remember: boolean) => Promise<LoginResponse>;
   logout: () => Promise<void>;
   can: (permission: Permission) => boolean;
 }
@@ -37,8 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const login = useCallback(
-    async (username: string, password: string) => {
-      const res = await api<LoginResponse>('/api/auth/login', { method: 'POST', body: { username, password } });
+    async (username: string, password: string, remember: boolean) => {
+      const res = await api<LoginResponse>('/api/auth/login', { method: 'POST', body: { username, password, remember } });
       await refresh();
       return res;
     },

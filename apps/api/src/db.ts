@@ -63,6 +63,35 @@ const MIGRATIONS: string[] = [
     updated_at       INTEGER NOT NULL
   );
   `,
+  `
+  -- « Se souvenir de moi » : session longue (30 jours) et cookie persistant
+  ALTER TABLE sessions ADD COLUMN remember INTEGER NOT NULL DEFAULT 0;
+  `,
+  `
+  -- Clés d'accès (passkeys / WebAuthn) : Windows Hello, Touch ID, Face ID, clé USB…
+  CREATE TABLE webauthn_credentials (
+    id            TEXT PRIMARY KEY,           -- identifiant de la clé (base64url)
+    user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    public_key    BLOB NOT NULL,
+    counter       INTEGER NOT NULL DEFAULT 0,
+    transports    TEXT,
+    name          TEXT NOT NULL,
+    device_type   TEXT,
+    backed_up     INTEGER NOT NULL DEFAULT 0,
+    created_at    INTEGER NOT NULL,
+    last_used_at  INTEGER
+  );
+  CREATE INDEX webauthn_user ON webauthn_credentials(user_id);
+
+  -- Défis à usage unique (5 minutes) pour l'enregistrement et la connexion
+  CREATE TABLE webauthn_challenges (
+    id          TEXT PRIMARY KEY,
+    challenge   TEXT NOT NULL,
+    user_id     INTEGER,
+    purpose     TEXT NOT NULL CHECK (purpose IN ('register','login')),
+    expires_at  INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function openDb(dataDir: string, filename = 'dashboard.db'): Db {
