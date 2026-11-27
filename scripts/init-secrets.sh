@@ -20,6 +20,9 @@ gen() {
 }
 
 gen rcon_password.txt
+gen restic_password.txt
+echo "⚠ Copie secrets/restic_password.txt dans ton gestionnaire de mots de passe :"
+echo "  sans lui, les sauvegardes ne peuvent pas être restaurées."
 
 if [ ! -f .env ]; then
   cp .env.example .env

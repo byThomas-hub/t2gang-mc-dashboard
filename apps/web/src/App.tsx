@@ -12,6 +12,8 @@ import { AccountPage } from './pages/Account';
 import { PlayersPage } from './pages/Players';
 import { LogsPage } from './pages/Logs';
 import { ActivityPage } from './pages/Activity';
+import { BackupsPage } from './pages/Backups';
+import { SchedulesPage } from './pages/Schedules';
 import { Login } from './pages/Login';
 import { NotFound, Placeholder } from './pages/Placeholder';
 import { TotpSetup, TotpVerify } from './pages/Totp';
@@ -24,6 +26,8 @@ const BUILT: Record<string, React.ReactNode> = {
   '/joueurs': <PlayersPage />,
   '/logs': <LogsPage />,
   '/activite': <ActivityPage />,
+  '/sauvegardes': <BackupsPage />,
+  '/taches': <SchedulesPage />,
 };
 
 export function App() {

@@ -21,6 +21,10 @@ import { PlayerService } from './lib/players.js';
 import { LogFileService } from './lib/log-files.js';
 import { registerPlayerRoutes } from './routes/players.js';
 import { registerPasskeyRoutes } from './routes/passkeys.js';
+import { BackupService } from './lib/backups.js';
+import { createResticRunner, type ResticRunner } from './lib/restic.js';
+import { Scheduler } from './lib/scheduler.js';
+import { registerBackupRoutes } from './routes/backups.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerServerRoutes } from './routes/servers.js';
 
@@ -30,9 +34,13 @@ export interface AppDeps {
   docker: DockerClient;
   /** Remplaçable dans les tests ; par défaut, vrai client RCON (mot de passe lu à chaque connexion). */
   rconFactory?: RconFactory;
+  /** Remplaçable dans les tests ; par défaut restic si RESTIC_REPOSITORY est configuré. */
+  restic?: ResticRunner | null;
+  /** false dans les tests : pas de tâches qui tournent toutes seules. */
+  startScheduler?: boolean;
 }
 
-export async function buildApp({ config, db, docker, rconFactory }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, db, docker, rconFactory, restic, startScheduler = true }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     // Seul le reverse proxy déclaré peut fournir l'IP du client (X-Forwarded-For).
     trustProxy: config.trustProxy === false ? false : config.trustProxy,
@@ -97,6 +105,15 @@ export async function buildApp({ config, db, docker, rconFactory }: AppDeps): Pr
   registerFileRoutes(app, db, files, config.uploadMaxBytes);
   registerSettingsRoutes(app, new SettingsService(db, files, docker, config.serversDir, config.publicOrigin), 250 * 1024 * 1024);
   registerPlayerRoutes(app, db, new PlayerService(db, files, servers), new LogFileService(db, files));
+
+  const runner = restic !== undefined ? restic : config.restic ? createResticRunner(config.restic) : null;
+  const backups = new BackupService(db, runner, files, servers, config.serversDir, config.externalRepository, app.log);
+  const scheduler = new Scheduler(db, docker, servers, backups, app.log);
+  registerBackupRoutes(app, backups, scheduler);
+  if (startScheduler && config.env !== 'test') {
+    app.addHook('onReady', async () => void scheduler.start());
+  }
+  app.addHook('onClose', async () => scheduler.stop());
 
   app.get('/api/health', { config: { access: { kind: 'public' } } }, async () => ({ ok: true }));
 

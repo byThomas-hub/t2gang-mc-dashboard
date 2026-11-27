@@ -1,6 +1,6 @@
 # Sécurité : ce qui est en place
 
-Mis à jour à chaque étape (état après l'étape 4).
+Mis à jour à chaque étape (état après l'étape 5).
 
 ## Authentification
 - Mots de passe hachés en **argon2id** (m=19 Mio, t=2), 12 caractères minimum.
@@ -77,6 +77,20 @@ Mis à jour à chaque étape (état après l'étape 4).
 - Têtes des joueurs chargées depuis mc-heads.net (les pseudos et UUID sont envoyés à ce service).
 - Historique lisible par modérateur et admin ; recherche avec échappement des jokers SQL.
 
+## Sauvegardes et tâches (étape 5)
+- restic (version épinglée, empreinte SHA256 vérifiée à la construction) : sauvegardes **chiffrées** avec
+  `secrets/restic_password.txt`. **Sans ce fichier, impossible de restaurer** : garde-le dans un
+  gestionnaire de mots de passe.
+- restic est lancé sans shell, avec des arguments validés (identifiants de sauvegarde hexadécimaux,
+  chemins confinés).
+- Une sauvegarde qui n'a pas pu lire tous les fichiers est **considérée comme ratée et supprimée**, jamais
+  gardée comme « réussie ». Une restauration depuis une sauvegarde vide est refusée.
+- Monde cohérent : `save-off` + `save-all flush` avant la copie, `save-on` après (même en cas d'erreur).
+- Restauration : sauvegarde « avant restauration » d'abord, serveur arrêté, l'ancien contenu va à la corbeille.
+- Copie externe (B2, S3/R2, SFTP) avec les identifiants dans `.env` uniquement ; vérification d'intégrité
+  chaque semaine.
+- Tâches planifiées et calendrier réservés à l'admin ; commandes validées comme dans la console.
+
 ## Infrastructure
 - Docker est accessible **uniquement** via `docker-socket-proxy`, sur un réseau interne sans Internet.
   Le socket est monté en lecture seule.
@@ -88,8 +102,8 @@ Mis à jour à chaque étape (état après l'étape 4).
 - Le dashboard ne pilote que les conteneurs portant les labels `mcd.managed=true` et `mcd.server-id`.
 - Le dashboard tourne en utilisateur non-root, sans aucune capability (`cap_drop: ALL`,
   `no-new-privileges`).
-- Les fichiers des serveurs sont dans `SERVERS_DIR` (un dossier par serveur), partagé entre Minecraft et le
-  dashboard, qui n'y accède qu'à travers ses contrôles de chemins.
+- Les fichiers des serveurs sont dans le volume Docker `servers` (un sous-dossier par serveur), partagé
+  entre Minecraft et le dashboard, qui n'y accède qu'à travers ses contrôles de chemins.
 - Ports publiés : 80, 443 (Caddy) et 25565. RCON et le port 3000 ne sont **pas** publiés.
 - Seule l'IP de Caddy peut fournir `X-Forwarded-For` (`TRUST_PROXY`) : un client ne peut pas usurper
   son IP pour contourner la limitation.

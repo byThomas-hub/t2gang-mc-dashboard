@@ -60,8 +60,8 @@ export const NAV: NavGroup[] = [
   {
     label: 'Maintenance',
     items: [
-      { path: '/sauvegardes', label: 'Sauvegardes', icon: Archive, permission: 'backups.manage', step: 5 },
-      { path: '/taches', label: 'Tâches planifiées', icon: CalendarClock, permission: 'schedules.manage', step: 5 },
+      { path: '/sauvegardes', label: 'Sauvegardes', icon: Archive, permission: 'backups.manage' },
+      { path: '/taches', label: 'Tâches planifiées', icon: CalendarClock, permission: 'schedules.manage' },
       { path: '/activite', label: 'Activité', icon: History, permission: 'audit.read' },
     ],
   },

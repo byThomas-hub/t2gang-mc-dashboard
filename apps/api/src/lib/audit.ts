@@ -1,6 +1,6 @@
 import type { Db } from '../db.js';
 
-export type AuditCategory = 'auth' | 'server' | 'console' | 'files' | 'settings' | 'players' | 'logs' | 'backups' | 'users';
+export type AuditCategory = 'auth' | 'server' | 'console' | 'files' | 'settings' | 'players' | 'logs' | 'backups' | 'schedules' | 'users';
 
 export interface AuditEntry {
   category: AuditCategory;

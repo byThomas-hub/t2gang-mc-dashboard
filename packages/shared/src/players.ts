@@ -69,7 +69,7 @@ export interface LogContent {
 }
 
 // ── Historique d'activité ─────────────────────────────────────────────
-export const AUDIT_CATEGORIES = ['auth', 'server', 'console', 'players', 'settings', 'files', 'logs', 'users', 'backups'] as const;
+export const AUDIT_CATEGORIES = ['auth', 'server', 'console', 'players', 'settings', 'files', 'logs', 'users', 'backups', 'schedules'] as const;
 export type AuditCategoryId = (typeof AUDIT_CATEGORIES)[number];
 
 export const AUDIT_CATEGORY_LABELS: Record<AuditCategoryId, string> = {
@@ -82,6 +82,7 @@ export const AUDIT_CATEGORY_LABELS: Record<AuditCategoryId, string> = {
   logs: 'Logs',
   users: 'Comptes',
   backups: 'Sauvegardes',
+  schedules: 'Tâches',
 };
 
 export interface AuditEntryView {
@@ -149,4 +150,20 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   totp_reset: '2FA réinitialisée',
   passkey_added: 'Clé d’accès ajoutée',
   passkey_removed: 'Clé d’accès supprimée',
+  backup_created: 'Sauvegarde créée',
+  backup_failed: 'Sauvegarde ratée',
+  backup_deleted: 'Sauvegarde supprimée',
+  backup_restored: 'Sauvegarde restaurée',
+  backup_restore_failed: 'Restauration ratée',
+  backup_downloaded: 'Sauvegarde téléchargée',
+  backup_settings_updated: 'Réglages des sauvegardes modifiés',
+  backup_copied: 'Copie externe faite',
+  backup_copy_failed: 'Copie externe ratée',
+  backup_checked: 'Vérification d’intégrité',
+  schedule_created: 'Tâche créée',
+  schedule_updated: 'Tâche modifiée',
+  schedule_deleted: 'Tâche supprimée',
+  schedule_ran: 'Tâche exécutée',
+  schedule_failed: 'Tâche en échec',
+  power_window_updated: 'Calendrier de fonctionnement modifié',
 };

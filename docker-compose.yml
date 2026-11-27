@@ -46,13 +46,23 @@ services:
       PUBLIC_GAME_HOST: ${PUBLIC_GAME_HOST:-localhost}
       RCON_PASSWORD_FILE: /run/secrets/rcon_password
       SERVERS_DIR: /srv/servers
+      # Sauvegardes : dépôt restic local (chiffré) + copie externe facultative
+      RESTIC_REPOSITORY: /backups/restic
+      RESTIC_PASSWORD_FILE: /run/secrets/restic_password
+      EXTERNAL_RESTIC_REPOSITORY: ${EXTERNAL_RESTIC_REPOSITORY:-}
+      AWS_ACCESS_KEY_ID: ${EXTERNAL_S3_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${EXTERNAL_S3_SECRET_ACCESS_KEY:-}
+      B2_ACCOUNT_ID: ${EXTERNAL_B2_ACCOUNT_ID:-}
+      B2_ACCOUNT_KEY: ${EXTERNAL_B2_ACCOUNT_KEY:-}
     secrets:
       - rcon_password
+      - restic_password
     volumes:
       - dashboard-data:/var/lib/mcd
-      # Fichiers des serveurs (un sous-dossier par serveur). Le dashboard n'y accède
-      # qu'à travers ses contrôles de chemins (jamais en dehors du dossier d'un serveur).
-      - ${SERVERS_DIR:-./data/servers}:/srv/servers
+      - ${BACKUPS_DIR:-./data/backups}:/backups
+      # Fichiers des serveurs (un sous-dossier par serveur) : volume Docker natif.
+      # Le dashboard n'y accède qu'à travers ses contrôles de chemins.
+      - servers:/srv/servers
     networks:
       - edge
       - docker-api
@@ -99,7 +109,12 @@ services:
     secrets:
       - rcon_password
     volumes:
-      - ${SERVERS_DIR:-./data/servers}/main:/data
+      # Le sous-dossier « main » du volume des serveurs
+      - type: volume
+        source: servers
+        target: /data
+        volume:
+          subpath: main
     labels:
       mcd.managed: "true"
       mcd.server-id: main
@@ -124,7 +139,13 @@ volumes:
   caddy-data:
   caddy-config:
   dashboard-data:
+  # Fichiers de tous les serveurs Minecraft (natif : rapide, et compatible restic)
+  servers:
 
 secrets:
   rcon_password:
     file: ./secrets/rcon_password.txt
+  # Mot de passe de chiffrement des sauvegardes. SANS LUI, LES SAUVEGARDES SONT ILLISIBLES :
+  # garde-en une copie dans ton gestionnaire de mots de passe.
+  restic_password:
+    file: ./secrets/restic_password.txt

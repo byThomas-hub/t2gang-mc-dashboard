@@ -92,6 +92,58 @@ const MIGRATIONS: string[] = [
     expires_at  INTEGER NOT NULL
   );
   `,
+  `
+  -- Sauvegardes : métadonnées (nom, auteur…) des snapshots restic
+  CREATE TABLE backups (
+    snapshot_id  TEXT PRIMARY KEY,
+    server_id    TEXT NOT NULL,
+    kind         TEXT NOT NULL,
+    name         TEXT,
+    created_by   TEXT,
+    created_at   INTEGER NOT NULL
+  );
+  CREATE INDEX backups_server ON backups(server_id);
+
+  CREATE TABLE backup_settings (
+    server_id       TEXT PRIMARY KEY,
+    auto_enabled    INTEGER NOT NULL DEFAULT 1,
+    interval_hours  INTEGER NOT NULL DEFAULT 1,
+    retention_days  INTEGER NOT NULL DEFAULT 30,
+    manual_quota    INTEGER NOT NULL DEFAULT 20
+  );
+
+  -- Tâches planifiées (cron)
+  CREATE TABLE schedules (
+    id              INTEGER PRIMARY KEY,
+    server_id       TEXT NOT NULL,
+    name            TEXT NOT NULL,
+    cron            TEXT NOT NULL,
+    action          TEXT NOT NULL,
+    payload         TEXT NOT NULL DEFAULT '',
+    only_if_online  INTEGER NOT NULL DEFAULT 1,
+    enabled         INTEGER NOT NULL DEFAULT 1,
+    last_run_at     INTEGER,
+    last_status     TEXT,
+    last_message    TEXT,
+    created_at      INTEGER NOT NULL
+  );
+
+  -- Calendrier de fonctionnement (plage d'arrêt quotidienne)
+  CREATE TABLE power_windows (
+    server_id      TEXT PRIMARY KEY,
+    enabled        INTEGER NOT NULL DEFAULT 0,
+    stop_at        TEXT NOT NULL DEFAULT '03:00',
+    start_at       TEXT NOT NULL DEFAULT '10:00',
+    days           TEXT NOT NULL DEFAULT '0,1,2,3,4,5,6',
+    only_if_empty  INTEGER NOT NULL DEFAULT 1
+  );
+
+  -- Petites valeurs d'état (dernière copie externe, dernière vérification…)
+  CREATE TABLE kv (
+    key    TEXT PRIMARY KEY,
+    value  TEXT NOT NULL
+  );
+  `,
 ];
 
 export function openDb(dataDir: string, filename = 'dashboard.db'): Db {

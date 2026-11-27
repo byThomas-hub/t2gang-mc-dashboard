@@ -15,6 +15,9 @@ const EnvSchema = z.object({
   RCON_PASSWORD_FILE: z.string().optional(),
   PUBLIC_GAME_HOST: z.string().default('localhost'),
   SERVERS_DIR: z.string().default('/srv/servers'),
+  RESTIC_REPOSITORY: z.string().optional(),
+  RESTIC_PASSWORD_FILE: z.string().optional(),
+  EXTERNAL_RESTIC_REPOSITORY: z.string().optional(),
   UPLOAD_MAX_MB: z.coerce.number().int().min(1).max(10240).default(512),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
@@ -33,6 +36,8 @@ export type Config = {
   publicGameHost: string;
   serversDir: string;
   uploadMaxBytes: number;
+  restic: { repository: string; passwordFile: string } | null;
+  externalRepository: string | null;
   logLevel: string;
 };
 
@@ -61,6 +66,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     publicGameHost: e.PUBLIC_GAME_HOST,
     serversDir: e.SERVERS_DIR,
     uploadMaxBytes: e.UPLOAD_MAX_MB * 1024 * 1024,
+    restic: e.RESTIC_REPOSITORY && e.RESTIC_PASSWORD_FILE ? { repository: e.RESTIC_REPOSITORY, passwordFile: e.RESTIC_PASSWORD_FILE } : null,
+    externalRepository: e.EXTERNAL_RESTIC_REPOSITORY || null,
     logLevel: e.LOG_LEVEL,
   };
 }
