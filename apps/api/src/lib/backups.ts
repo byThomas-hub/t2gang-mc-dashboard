@@ -216,16 +216,25 @@ export class BackupService {
       for (const e of EXCLUDES) args.push('--exclude', posix.join(root, e));
       args.push(root);
       let out: string;
+      let warning: string | null = null;
       try {
         out = await this.r().run(args);
       } catch (err) {
         if (err instanceof IncompleteBackupError) {
-          // Une sauvegarde incomplète est pire qu'aucune : on la supprime aussitôt.
           const partial = /"snapshot_id":"([0-9a-f]+)"/.exec(err.stdout)?.[1];
-          if (partial) await this.r().run(['forget', partial]).catch(() => undefined);
-          throw new BackupError(`Sauvegarde annulée : ${err.message} Rien n’a été gardé.`, 500);
+          const files = Number(/"total_files_processed":(\d+)/.exec(err.stdout)?.[1] ?? 0);
+          // Un fichier du monde illisible (ou rien du tout) : la sauvegarde ne vaut rien, on la supprime.
+          const critical = files === 0 || err.unreadable.length === 0 || err.unreadable.some((p) => /\.(mca|dat|dat_old)$|level\.dat/.test(p));
+          if (critical || !partial) {
+            if (partial) await this.r().run(['forget', partial]).catch(() => undefined);
+            throw new BackupError(`Sauvegarde annulée : ${err.message} Rien n’a été gardé.`, 500);
+          }
+          // Sinon (fichier temporaire disparu pendant la copie…) : on garde, avec un avertissement.
+          warning = `Sauvegarde gardée, mais ${err.unreadable.length} fichier(s) non essentiel(s) illisible(s) : ${err.unreadable.slice(0, 3).join(', ')}.`;
+          out = err.stdout;
+        } else {
+          throw err;
         }
-        throw err;
       }
       const summary = out
         .split('\n')
@@ -244,7 +253,7 @@ export class BackupService {
       this.db
         .prepare('INSERT INTO backups (snapshot_id, server_id, kind, name, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)')
         .run(full?.id ?? id, serverId, opts.kind, opts.name ?? null, opts.actor.username, Date.now());
-      this.lastError = null;
+      this.lastError = warning;
       audit(this.db, {
         category: 'backups',
         action: 'backup_created',
@@ -252,7 +261,7 @@ export class BackupService {
         userId: opts.actor.userId || null,
         username: opts.actor.username,
         ip: opts.actor.ip,
-        details: { kind: opts.kind, name: opts.name ?? undefined, snapshot: id },
+        details: { kind: opts.kind, name: opts.name ?? undefined, snapshot: id, warning: warning ?? undefined },
       });
       return (await this.list(serverId)).find((s) => s.id.startsWith(id)) ?? null;
     } catch (err) {

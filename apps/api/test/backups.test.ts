@@ -21,7 +21,7 @@ function fakeRestic() {
   const calls: string[][] = [];
   const snaps: { id: string; short_id: string; time: string; tags: string[]; paths: string[] }[] = [];
   let n = 0;
-  const state = { incomplete: false };
+  const state = { incomplete: false, unreadable: '/srv/servers/main/ops.json', files: 0 };
   const runner: ResticRunner = {
     async run(args) {
       calls.push(args);
@@ -35,7 +35,10 @@ function fakeRestic() {
         for (let i = 0; i < args.length; i++) if (args[i] === '--tag') tags.push(args[i + 1]!);
         snaps.push({ id, short_id: id.slice(0, 8), time: new Date(Date.now() + n * 1000).toISOString(), tags, paths: [args[args.length - 1]!] });
         if (state.incomplete) {
-          throw new IncompleteBackupError(`{"message_type":"summary","snapshot_id":"${id.slice(0, 8)}"}`, 'error: failed to save /srv/servers/main/ops.json: read: input/output error');
+          throw new IncompleteBackupError(
+            `{"message_type":"summary","snapshot_id":"${id.slice(0, 8)}","total_files_processed":${state.files}}`,
+            `error: failed to save ${state.unreadable}: read: input/output error`,
+          );
         }
         return `{"message_type":"status"}\n{"message_type":"summary","snapshot_id":"${id.slice(0, 8)}"}\n`;
       }
@@ -151,6 +154,24 @@ describe('sauvegardes', () => {
     expect(rcon.sent).toContain('save-on'); // l'écriture du monde est bien réactivée
   });
 
+  it('fichier temporaire disparu : sauvegarde gardée avec un avertissement', async () => {
+    const call = await as('admin');
+    Object.assign(restic.state, { incomplete: true, unreadable: '/srv/servers/main/logs/latest.log.tmp', files: 48 });
+    await call('POST', '/api/servers/main/backups', { name: 'Presque complète' });
+    const r = await waitIdle(call);
+    expect(r.snapshots).toHaveLength(1);
+    expect(r.lastError).toMatch(/gardée.*non essentiel/);
+  });
+
+  it('fichier du monde illisible : sauvegarde jetée même si le reste est lu', async () => {
+    const call = await as('admin');
+    Object.assign(restic.state, { incomplete: true, unreadable: '/srv/servers/main/world/region/r.0.0.mca', files: 48 });
+    await call('POST', '/api/servers/main/backups', { name: 'Monde abîmé' });
+    const r = await waitIdle(call);
+    expect(r.snapshots).toHaveLength(0);
+    expect(r.lastError).toMatch(/annulée/);
+  });
+
   it('quota de sauvegardes manuelles respecté', async () => {
     const call = await as('admin');
     await call('PATCH', '/api/servers/main/backups/settings', { autoEnabled: true, intervalHours: 1, retentionDays: 30, manualQuota: 1 });
@@ -220,6 +241,24 @@ describe('tâches planifiées', () => {
     const task = (await call('POST', '/api/servers/main/schedules', { name: 'Save', cron: '0 * * * *', action: 'command', payload: 'save-all' })).json();
     docker.state.value = 'exited';
     expect((await call('POST', `/api/servers/main/schedules/${task.id}/run`)).json().status).toBe('skipped');
+  });
+
+  it('plage d’arrêt : ne coupe pas si quelqu’un joue, coupe si le serveur est vide', async () => {
+    const { Scheduler } = await import('../src/lib/scheduler.js');
+    const { ServerManager } = await import('../src/lib/servers.js');
+    const { BackupService } = await import('../src/lib/backups.js');
+    const { FileService } = await import('../src/lib/files.js');
+    const mgr = new ServerManager(db, docker.docker, rcon.factory, { publicHost: 'x' }, app.log);
+    const sched = new Scheduler(db, docker.docker, mgr, new BackupService(db, null, new FileService(base), mgr, base, null, app.log), app.log);
+    sched.setWindow('main', { enabled: true, stopAt: '03:00', startAt: '10:00', days: [0, 1, 2, 3, 4, 5, 6], onlyIfEmpty: true }, { userId: 1, username: 't', ip: '' });
+    await sched.windowStop('main'); // le faux RCON répond « 1 joueur en ligne »
+    expect(docker.state.calls).toEqual([]);
+    sched.setWindow('main', { enabled: true, stopAt: '03:00', startAt: '10:00', days: [1], onlyIfEmpty: false }, { userId: 1, username: 't', ip: '' });
+    await sched.windowStop('main');
+    await new Promise((r) => setTimeout(r, 50)); // la 1re annonce part au tick suivant
+    expect(rcon.sent.some((c) => c.includes('Arrêt du serveur dans 60 s'))).toBe(true);
+    sched.stop();
+    mgr.close();
   });
 
   it('calendrier de fonctionnement validé', async () => {

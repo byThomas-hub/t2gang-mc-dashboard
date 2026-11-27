@@ -18,14 +18,17 @@ Internet ──25565───▶ mc-main                          └──▶ m
 | `packages/shared` | Rôles, permissions et types partagés |
 | `deploy/` | `Caddyfile`, `dashboard.Dockerfile` |
 | `scripts/` | `init-secrets.sh` (puis installation VPS à l'étape 11) |
-| `secrets/` | Mots de passe générés, **jamais dans Git** |
+| `secrets/` | Mots de passe générés, **jamais dans Git** (garde `restic_password.txt` en lieu sûr !) |
+
+Les fichiers des serveurs sont dans le volume Docker `servers` (un dossier par serveur, créé au
+démarrage par `servers-init`) ; les sauvegardes restic dans `data/backups/` (ou `BACKUPS_DIR`).
 
 Seuls 80, 443 et le port du jeu sont publiés. RCON, l'API Docker et le port 3000 du dashboard restent internes.
 
 ## Démarrer en local (Docker Desktop)
 
 ```bash
-./scripts/init-secrets.sh          # crée secrets/rcon_password.txt et .env
+./scripts/init-secrets.sh          # crée les secrets (RCON, sauvegardes) et .env
 docker compose up -d --build       # 1er lancement : quelques minutes (téléchargement de Minecraft)
 docker compose exec -it dashboard node apps/api/dist/cli.js create-user thomas admin
 ```

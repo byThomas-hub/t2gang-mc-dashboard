@@ -90,6 +90,17 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # Prépare le volume des serveurs (dossier de chaque serveur, appartenant à l'uid 1000)
+  # avant le démarrage de Minecraft. Ne fait rien si tout existe déjà.
+  servers-init:
+    image: node:24-trixie-slim
+    restart: "no"
+    user: "0:0"
+    command: ["sh", "-c", "mkdir -p /srv/servers/main && chown 1000:1000 /srv/servers /srv/servers/main"]
+    volumes:
+      - servers:/srv/servers
+    network_mode: none
+
   # Serveur Minecraft principal. Un conteneur par serveur, repéré par ses labels.
   mc-main:
     image: itzg/minecraft-server:latest # Java 25, requis par Minecraft 26.x
@@ -119,6 +130,9 @@ services:
       mcd.managed: "true"
       mcd.server-id: main
       mcd.server-name: "Serveur principal"
+    depends_on:
+      servers-init:
+        condition: service_completed_successfully
     networks:
       - game
 

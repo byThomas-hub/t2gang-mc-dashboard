@@ -79,8 +79,9 @@ export function validatePayload(action: ScheduleAction, payload: string): string
  */
 export class Scheduler {
   private jobs: Cron[] = [];
+  private windowJobs: Cron[] = [];
   private userJobs = new Map<number, Cron>();
-  private windowTimer?: NodeJS.Timeout;
+  private refreshTimer?: NodeJS.Timeout;
   private serverIds: string[] = [];
 
   constructor(
@@ -93,18 +94,26 @@ export class Scheduler {
   ) {}
 
   async start() {
-    this.serverIds = (await this.docker.listServers().catch(() => [])).map((s) => s.id);
-    this.reloadSystemJobs();
+    await this.refreshServers();
     this.reloadUserJobs();
-    // Plage d'arrêt : vérifiée chaque minute
-    this.windowTimer = setInterval(() => void this.checkWindows(), 60_000);
-    this.windowTimer.unref();
+    // La liste des serveurs est relue régulièrement : si Docker était injoignable au
+    // démarrage (ou qu'un serveur est ajouté), les sauvegardes automatiques reprennent.
+    this.refreshTimer = setInterval(() => void this.refreshServers(), 5 * 60_000);
+    this.refreshTimer.unref();
+  }
+
+  private async refreshServers() {
+    const ids = (await this.docker.listServers().catch(() => null))?.map((s) => s.id);
+    if (!ids) return;
+    if (ids.join(',') === this.serverIds.join(',') && this.jobs.length > 0) return;
+    this.serverIds = ids;
+    this.reloadSystemJobs();
+    this.reloadWindowJobs();
   }
 
   stop() {
-    for (const j of this.jobs) j.stop();
-    for (const j of this.userJobs.values()) j.stop();
-    clearInterval(this.windowTimer);
+    for (const j of [...this.jobs, ...this.windowJobs, ...this.userJobs.values()]) j.stop();
+    clearInterval(this.refreshTimer);
   }
 
   // ── Sauvegardes automatiques ─────────────────────────────────────────
@@ -317,32 +326,51 @@ export class Scheduler {
       )
       .run(serverId, w.enabled ? 1 : 0, w.stopAt, w.startAt, days.join(','), w.onlyIfEmpty ? 1 : 0);
     audit(this.db, { category: 'schedules', action: 'power_window_updated', serverId, userId: actor.userId, username: actor.username, ip: actor.ip, details: { ...w, days } });
+    if (!this.serverIds.includes(serverId)) this.serverIds.push(serverId);
+    this.reloadWindowJobs();
   }
 
-  /** Appelé chaque minute : arrête à l'heure d'arrêt, redémarre à l'heure de réveil. */
-  async checkWindows(now = new Date()) {
-    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const day = now.getDay();
+  /** Une tâche cron à l'heure d'arrêt et une à l'heure de réveil, pour chaque serveur. */
+  private reloadWindowJobs() {
+    for (const j of this.windowJobs) j.stop();
+    this.windowJobs = [];
     for (const id of this.serverIds) {
       const w = this.getWindow(id);
-      if (!w.enabled || !w.days.includes(day)) continue;
-      try {
-        const running = await this.servers.isRunning(id);
-        if (hhmm === w.stopAt && running) {
-          if (w.onlyIfEmpty) {
-            const list = parseListResponse(await this.servers.exec(id, 'list').catch(() => ''));
-            if (list && list.online > 0) {
-              this.log.info({ serverId: id }, 'plage d’arrêt : des joueurs sont connectés, on laisse tourner');
-              continue;
-            }
-          }
-          await this.servers.power(id, 'stop', 60, { userId: 0, username: 'calendrier', ip: '' });
-        } else if (hhmm === w.startAt && !running) {
-          await this.servers.power(id, 'start', 0, { userId: 0, username: 'calendrier', ip: '' });
+      if (!w.enabled || w.days.length === 0) continue;
+      const cronAt = (hhmm: string) => {
+        const [h, m] = hhmm.split(':').map(Number);
+        return `${m} ${h} * * ${w.days.join(',')}`;
+      };
+      const opts = { timezone: this.timezone, protect: true, mode: '5-part' as const };
+      this.windowJobs.push(new Cron(cronAt(w.stopAt), opts, async () => void (await this.windowStop(id))));
+      this.windowJobs.push(new Cron(cronAt(w.startAt), opts, async () => void (await this.windowStart(id))));
+    }
+  }
+
+  /** Heure d'arrêt de la plage : arrêt avec une minute de compte à rebours (sauf si on joue). */
+  async windowStop(id: string) {
+    const actor = { userId: 0, username: 'calendrier', ip: '' };
+    try {
+      if (!(await this.servers.isRunning(id))) return;
+      if (this.getWindow(id).onlyIfEmpty) {
+        const list = parseListResponse(await this.servers.exec(id, 'list').catch(() => ''));
+        if (list && list.online > 0) {
+          this.log.info({ serverId: id }, 'plage d’arrêt : des joueurs sont connectés, on laisse tourner');
+          return;
         }
-      } catch (err) {
-        this.log.warn({ serverId: id, err: (err as Error).message }, 'calendrier de fonctionnement');
       }
+      await this.servers.power(id, 'stop', 60, actor);
+    } catch (err) {
+      this.log.warn({ serverId: id, err: (err as Error).message }, 'calendrier de fonctionnement (arrêt)');
+    }
+  }
+
+  /** Heure de réveil : démarrage si le serveur est arrêté. */
+  async windowStart(id: string) {
+    try {
+      if (!(await this.servers.isRunning(id))) await this.servers.power(id, 'start', 0, { userId: 0, username: 'calendrier', ip: '' });
+    } catch (err) {
+      this.log.warn({ serverId: id, err: (err as Error).message }, 'calendrier de fonctionnement (réveil)');
     }
   }
 }
