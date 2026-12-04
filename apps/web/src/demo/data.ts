@@ -1,0 +1,265 @@
+/* Données FICTIVES de la vitrine (mode démo). Aucune vraie donnée ici. */
+import { PERMISSIONS } from '@mcd/shared';
+
+const now = Date.now();
+const iso = (msAgo: number) => new Date(now - msAgo).toISOString();
+const H = 3600_000;
+const D = 24 * H;
+
+export const me = {
+  stage: 'done',
+  csrfToken: 'demo',
+  user: { id: 1, username: 'thomas', role: 'admin', totpEnabled: true, permissions: [...PERMISSIONS] },
+};
+
+export const servers = {
+  dockerAvailable: true,
+  servers: [{ id: 'main', name: 'Serveur principal', containerName: 'mc-main', image: 'itzg/minecraft-server:latest', state: 'running', status: 'Up 3 hours', createdAt: iso(10 * D) }],
+};
+
+export function status() {
+  return {
+    id: 'main',
+    name: 'Serveur principal',
+    containerId: 'd3m0c0nta1n3',
+    state: 'running',
+    health: 'healthy',
+    startedAt: iso(3 * H + 12 * 60_000),
+    type: 'PAPER',
+    version: '26.3',
+    requestedVersion: '26.3',
+    address: { host: 'play.exemple.fr', port: 25565, custom: 't2gang.exemple.fr' },
+    resources: {
+      cpuPercent: 38 + Math.round(Math.random() * 20),
+      cpuCores: 4,
+      memoryUsedBytes: (3.1 + Math.random() * 0.4) * 1024 ** 3,
+      memoryAllocatedBytes: 6 * 1024 ** 3,
+      memoryLimitBytes: 16 * 1024 ** 3,
+    },
+    players: { online: 3, max: 20, names: ['ThomAzz', 'Teo', 'Creeper_Hunter'] },
+    rconAvailable: true,
+    pendingAction: null,
+    countdown: { restartMessage: 'Redémarrage du serveur dans $x s', stopMessage: 'Arrêt du serveur dans $x s', mode: 'tellraw' },
+  };
+}
+
+export const players = {
+  running: true,
+  whitelistEnabled: true,
+  max: 20,
+  bannedIps: [],
+  players: [
+    { uuid: null, name: 'ThomAzz', online: true, onlineSince: iso(52 * 60_000), op: 4, whitelisted: true, ban: null, playTimeSeconds: 312 * 3600, deaths: 4, lastSeen: iso(0) },
+    { uuid: null, name: 'Teo', online: true, onlineSince: iso(18 * 60_000), op: 2, whitelisted: true, ban: null, playTimeSeconds: 287 * 3600, deaths: 7, lastSeen: iso(0) },
+    { uuid: null, name: 'Creeper_Hunter', online: true, onlineSince: iso(5 * 60_000), op: null, whitelisted: true, ban: null, playTimeSeconds: 96 * 3600, deaths: 12, lastSeen: iso(0) },
+    { uuid: null, name: 'Diamond_Digger', online: false, onlineSince: null, op: null, whitelisted: true, ban: null, playTimeSeconds: 140 * 3600, deaths: 2, lastSeen: iso(2 * D) },
+    { uuid: null, name: 'Redstone_Rita', online: false, onlineSince: null, op: null, whitelisted: true, ban: null, playTimeSeconds: 61 * 3600, deaths: 1, lastSeen: iso(5 * D) },
+    { uuid: null, name: 'Griefer404', online: false, onlineSince: null, op: null, whitelisted: false, ban: { reason: 'TNT au spawn', source: 'ThomAzz', created: iso(12 * D), expires: null }, playTimeSeconds: 2 * 3600, deaths: 0, lastSeen: iso(12 * D) },
+  ],
+};
+
+const LOG = [
+  '[18:02:11] [Server thread/INFO]: Starting minecraft server version 26.3',
+  '[18:02:11] [Server thread/INFO]: Loading properties',
+  '[18:02:12] [Server thread/INFO]: This server is running Paper version 26.3-273-main',
+  '[18:02:14] [Server thread/INFO]: Preparing level "world"',
+  '[18:02:21] [Server thread/INFO]: Done (9.812s)! For help, type "help"',
+  '[18:02:21] [Server thread/INFO]: RCON running on 0.0.0.0:25575',
+  '[18:40:03] [Server thread/INFO]: ThomAzz joined the game',
+  '[18:41:17] [Async Chat Thread - #0/INFO]: <ThomAzz> salut le serveur !',
+  '[19:02:44] [Server thread/WARN]: Can\'t keep up! Is the server overloaded? Running 2051ms or 41 ticks behind',
+  '[19:14:55] [Server thread/INFO]: Teo joined the game',
+  '[19:15:02] [Async Chat Thread - #1/INFO]: <Teo> yo, on va au Nether ?',
+  '[19:15:09] [Async Chat Thread - #1/INFO]: <ThomAzz> go, j\'ai les potions de feu',
+  '[19:27:30] [Server thread/INFO]: Creeper_Hunter joined the game',
+  '[19:31:12] [Server thread/INFO]: Teo has made the advancement [We Need to Go Deeper]',
+];
+export const logLines = LOG;
+
+export const logFiles = {
+  files: [
+    { name: 'latest.log', kind: 'log', size: 18_432, mtime: iso(60_000) },
+    { name: '2026-12-03-1.log.gz', kind: 'log', size: 9_120, mtime: iso(D) },
+    { name: '2026-12-02-2.log.gz', kind: 'log', size: 7_840, mtime: iso(2 * D) },
+    { name: 'crash-2026-11-28_21.14.03-server.txt', kind: 'crash', size: 6_210, mtime: iso(6 * D) },
+  ],
+};
+
+export const logContent = (name: string) => ({
+  name,
+  kind: name.startsWith('crash') ? 'crash' : 'log',
+  truncated: false,
+  size: 18_432,
+  content: name.startsWith('crash')
+    ? '---- Minecraft Crash Report ----\n// Exemple de rapport de crash (démo)\n\nDescription: Ticking entity\n\njava.lang.NullPointerException: Cannot invoke "Object.toString()"\n\tat net.minecraft.world.entity.Entity.tick(Entity.java:412)\n\tat net.minecraft.server.level.ServerLevel.tickEntity(ServerLevel.java:802)\n'
+    : LOG.join('\n') + '\n',
+});
+
+const entry = (id: number, msAgo: number, username: string, category: string, action: string, details: Record<string, unknown> | null = null, ip = '203.0.113.' + (10 + (id % 50))) => ({
+  id,
+  at: iso(msAgo),
+  username,
+  ip,
+  category,
+  action,
+  serverId: 'main',
+  details,
+});
+
+export const audit = {
+  nextBefore: null,
+  entries: [
+    entry(20, 2 * 60_000, 'teo', 'players', 'whitelist-add', { player: 'Redstone_Rita' }),
+    entry(19, 11 * 60_000, 'thomas', 'console', 'command', { command: 'time set day' }),
+    entry(18, 40 * 60_000, 'automatique', 'backups', 'backup_created', { kind: 'auto' }, ''),
+    entry(17, 2 * H, 'thomas', 'settings', 'properties_updated', { changes: [{ key: 'view-distance', before: '10', after: '12' }, { key: 'difficulty', before: 'normal', after: 'hard' }] }),
+    entry(16, 3 * H, 'thomas', 'server', 'server_config_updated', { changes: [{ key: 'type', before: 'VANILLA', after: 'PAPER' }], backup: 'a1b2c3d4' }),
+    entry(15, 3 * H + 60_000, 'thomas', 'auth', 'login', { method: 'passkey', key: 'Mac' }),
+    entry(14, 5 * H, 'teo', 'server', 'restart_scheduled', { delaySeconds: 10 }),
+    entry(13, D, 'teo', 'players', 'ban', { player: 'Griefer404', reason: 'TNT au spawn' }),
+    entry(12, D + H, 'thomas', 'files', 'uploaded', { paths: ['plugins/EssentialsX.jar'] }),
+  ],
+};
+
+const snap = (n: number, msAgo: number, kind: string, name: string | null, size = 412) => ({
+  id: `${String(n).padStart(8, 'd')}${'e'.repeat(56)}`,
+  shortId: `${String(n).padStart(8, 'd')}`,
+  time: iso(msAgo),
+  kind,
+  name,
+  createdBy: kind === 'auto' ? 'automatique' : 'thomas',
+  sizeBytes: size * 1024 ** 2,
+  addedBytes: kind === 'auto' ? 2.4 * 1024 ** 2 : 38 * 1024 ** 2,
+  files: 1840,
+});
+
+export const backups = {
+  available: true,
+  job: null,
+  lastError: null,
+  settings: { autoEnabled: true, intervalHours: 1, retentionDays: 30, manualQuota: 20 },
+  repo: {
+    sizeBytes: 1.8 * 1024 ** 3,
+    external: { configured: true, target: 'b2:t2gang-backups', lastCopyAt: iso(40 * 60_000), lastCopyError: null },
+    lastCheckAt: iso(3 * D),
+    lastCheckOk: true,
+  },
+  snapshots: [
+    snap(1, 40 * 60_000, 'auto', null),
+    snap(2, 100 * 60_000, 'auto', null),
+    snap(3, 3 * H, 'pre-change', 'Avant : VANILLA 26.3 → PAPER 26.3'),
+    snap(4, 4 * H, 'manual', 'Avant le boss de l’End'),
+    snap(5, D, 'auto', null),
+    snap(6, 2 * D, 'auto', null),
+    snap(7, 4 * D, 'manual', 'Base terminée'),
+    snap(8, 9 * D, 'auto', null),
+  ],
+};
+
+export const schedules = {
+  schedules: [
+    { id: 1, name: 'Redémarrage quotidien', cron: '0 6 * * *', action: 'restart', payload: '60', onlyIfOnline: true, enabled: true, nextRun: iso(-10 * H), lastRunAt: iso(14 * H), lastStatus: 'ok', lastMessage: 'Compte à rebours lancé (60 s).' },
+    { id: 2, name: 'Rappel du vote', cron: '0 */6 * * *', action: 'message', payload: 'Pensez à voter pour le serveur !', onlyIfOnline: true, enabled: true, nextRun: iso(-2 * H), lastRunAt: iso(4 * H), lastStatus: 'ok', lastMessage: 'Message envoyé.' },
+    { id: 3, name: 'Sauvegarde du dimanche', cron: '0 5 * * 0', action: 'backup', payload: 'Hebdo', onlyIfOnline: false, enabled: true, nextRun: iso(-2 * D), lastRunAt: iso(5 * D), lastStatus: 'ok', lastMessage: 'Sauvegarde créée.' },
+  ],
+  window: { enabled: true, stopAt: '03:00', startAt: '10:00', days: [1, 2, 3, 4, 5], onlyIfEmpty: true },
+};
+
+export const config = {
+  curseforgeKey: false,
+  spec: {
+    id: 'main',
+    name: 'Serveur principal',
+    type: 'PAPER',
+    version: '26.3',
+    loaderVersion: null,
+    arclightType: null,
+    javaTag: 'latest',
+    memory: '6G',
+    aikarFlags: true,
+    jvmXXOpts: [],
+    modpack: null,
+    port: 25565,
+    extraPorts: [{ port: 24454, protocol: 'udp', label: 'Simple Voice Chat' }],
+  },
+};
+
+const versionsList = ['26.3', '26.2', '26.1.2', '26.1.1', '26.1', '1.21.11', '1.21.10', '1.21.8', '1.21.4', '1.21.1', '1.20.6', '1.20.4', '1.20.1', '1.19.4', '1.18.2', '1.16.5', '1.12.2'];
+export const versions = (type: string) => ({
+  versions: versionsList.map((id) => ({ id, stable: true })),
+  ...(type === 'FABRIC' || type === 'QUILT' ? { globalLoaders: ['0.20.1', '0.19.2'] } : {}),
+  ...(type === 'FORGE' || type === 'NEOFORGE' ? { loaders: { '26.3': type === 'FORGE' ? ['66.1.9', '66.1.4'] : ['26.3.0.119', '26.3.0.118'] } } : {}),
+});
+
+export const modpacks = {
+  available: true,
+  total: 3,
+  hits: [
+    { platform: 'modrinth', id: 'demo1', slug: 'pack-aventure', title: 'Aventure Fabric (exemple)', description: 'Un modpack d’exemple : exploration, donjons et nouveaux biomes.', icon: null, author: 'démo', downloads: 1_250_000, updated: iso(3 * D), mcVersions: ['26.3'], loaders: ['fabric'], url: 'https://modrinth.com/modpacks' },
+    { platform: 'modrinth', id: 'demo2', slug: 'pack-tech', title: 'Tech & Magie (exemple)', description: 'Machines, automatisation et sorts : de quoi tenir des semaines.', icon: null, author: 'démo', downloads: 640_000, updated: iso(9 * D), mcVersions: ['1.21.1'], loaders: ['neoforge'], url: 'https://modrinth.com/modpacks' },
+    { platform: 'modrinth', id: 'demo3', slug: 'pack-survie', title: 'Survie+ (exemple)', description: 'La survie vanilla, en un peu plus riche. Léger et compatible.', icon: null, author: 'démo', downloads: 98_000, updated: iso(20 * D), mcVersions: ['26.2'], loaders: ['fabric'], url: 'https://modrinth.com/modpacks' },
+  ],
+};
+
+export const settings = {
+  properties: {
+    motd: '§6§lT2GANG §r§7- §cHardcore\n§eEntre potes depuis 2026',
+    difficulty: 'hard',
+    gamemode: 'survival',
+    'force-gamemode': 'false',
+    hardcore: 'true',
+    'max-players': '20',
+    'view-distance': '12',
+    'simulation-distance': '10',
+    'player-idle-timeout': '0',
+    'pause-when-empty-seconds': '60',
+    'online-mode': 'true',
+    'white-list': 'true',
+    'enforce-whitelist': 'true',
+    'broadcast-console-to-ops': 'true',
+    'broadcast-rcon-to-ops': 'true',
+    'log-ips': 'false',
+    'allow-flight': 'false',
+    'spawn-protection': '16',
+    'level-name': 'world',
+    'level-seed': '',
+    'level-type': 'minecraft:normal',
+    'generate-structures': 'true',
+    'allow-nether': 'true',
+    'enable-query': 'false',
+    'query.port': '25565',
+    'enable-status': 'true',
+    'require-resource-pack': 'false',
+  },
+  mtime: iso(2 * H),
+  locked: ['enable-rcon', 'rcon.port', 'rcon.password', 'server-port', 'server-ip'],
+  resourcePack: { url: '', sha1: '', prompt: '', hosted: false },
+  iconUrl: null,
+  hosting: { type: 'PAPER', version: '26.3', image: 'itzg/minecraft-server:latest', javaVersion: 'jdk-25', memory: '6G', jvmFlags: null, aikarFlags: true },
+};
+
+export const files: Record<string, { name: string; type: 'dir' | 'file'; size: number }[]> = {
+  '': [
+    { name: 'config', type: 'dir', size: 0 },
+    { name: 'logs', type: 'dir', size: 0 },
+    { name: 'plugins', type: 'dir', size: 0 },
+    { name: 'world', type: 'dir', size: 0 },
+    { name: 'banned-players.json', type: 'file', size: 214 },
+    { name: 'ops.json', type: 'file', size: 236 },
+    { name: 'server.properties', type: 'file', size: 1_640 },
+    { name: 'whitelist.json', type: 'file', size: 412 },
+  ],
+  plugins: [
+    { name: 'EssentialsX', type: 'dir', size: 0 },
+    { name: 'EssentialsX.jar', type: 'file', size: 2_400_000 },
+    { name: 'LuckPerms.jar', type: 'file', size: 1_900_000 },
+    { name: 'spark.jar', type: 'file', size: 4_100_000 },
+  ],
+};
+
+export const fileContent: Record<string, string> = {
+  'ops.json': JSON.stringify([{ uuid: '00000000-0000-0000-0000-000000000001', name: 'ThomAzz', level: 4, bypassesPlayerLimit: false }, { uuid: '00000000-0000-0000-0000-000000000002', name: 'Teo', level: 2, bypassesPlayerLimit: false }], null, 2),
+  'whitelist.json': JSON.stringify([{ uuid: '00000000-0000-0000-0000-000000000001', name: 'ThomAzz' }, { uuid: '00000000-0000-0000-0000-000000000002', name: 'Teo' }], null, 2),
+  'banned-players.json': JSON.stringify([{ name: 'Griefer404', reason: 'TNT au spawn', source: 'ThomAzz' }], null, 2),
+  'server.properties': '#Minecraft server properties (démo)\ndifficulty=hard\nhardcore=true\nmax-players=20\nmotd=\\u00a76\\u00a7lT2GANG\nview-distance=12\nwhite-list=true\n',
+};

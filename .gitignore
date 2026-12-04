@@ -29,3 +29,6 @@ apps/api/e2e-local.mjs
 
 # Configuration des serveurs générée par l'agent
 deploy/generated/
+
+# Build de la vitrine
+apps/web/dist-demo/

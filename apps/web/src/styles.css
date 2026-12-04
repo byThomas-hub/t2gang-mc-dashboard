@@ -3051,3 +3051,28 @@ select {
     height: calc(100vh - 53px);
   }
 }
+
+/* ── Vitrine (mode démo) ────────────────────────────────────── */
+.demo-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  padding: 0.35rem 1rem;
+  text-align: center;
+  font-size: 0.82rem;
+  background: linear-gradient(90deg, #b3363a, #ff7849);
+  color: #fff;
+}
+.demo-banner a {
+  color: #fff;
+  font-weight: 700;
+}
+.is-demo body {
+  padding-top: 30px;
+}
+.is-demo .sidebar {
+  top: 30px;
+  height: calc(100vh - 30px);
+}
