@@ -37,6 +37,8 @@ import { MonitoringService } from './lib/monitoring.js';
 import { Notifier, type WebhookPoster } from './lib/notify.js';
 import { registerMonitoringRoutes } from './routes/monitoring.js';
 import { registerUserRoutes } from './routes/users.js';
+import { LivemapService } from './lib/livemap.js';
+import { registerLivemapRoutes } from './routes/livemap.js';
 import { dirname } from 'node:path';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerServerRoutes } from './routes/servers.js';
@@ -148,6 +150,7 @@ export async function buildApp({ config, db, docker, rconFactory, restic, startS
   const monitoring = new MonitoringService(db, docker, servers, notifier, files, app.log, disks);
   serverConfig.onApplying = (id) => monitoring.expectDowntime(id, 10 * 60_000);
   registerMonitoringRoutes(app, monitoring, notifier);
+  registerLivemapRoutes(app, new LivemapService(db, files, docker));
   app.addHook('onClose', async () => (monitoring.stop(), notifier.close()));
   if (startScheduler && config.env !== 'test') {
     app.addHook('onReady', async () => {

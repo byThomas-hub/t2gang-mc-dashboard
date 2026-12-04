@@ -133,3 +133,16 @@ export interface CrashAnalysis {
   causedBy: string | null;
   source: string;
 }
+
+/** Carte en direct (BlueMap). */
+export interface LivemapStatus {
+  /** BlueMap n'existe pas pour un serveur Vanilla */
+  supported: boolean;
+  serverType: string;
+  installed: boolean;
+  configPath: string | null;
+  /** Téléchargement des textures accepté (null = inconnu / pas encore de config) */
+  acceptDownload: boolean | null;
+  running: boolean;
+  reachable: boolean;
+}

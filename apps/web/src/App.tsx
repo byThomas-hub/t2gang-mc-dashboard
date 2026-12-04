@@ -21,6 +21,7 @@ import { MonitoringPage } from './pages/Monitoring';
 import { HostPage } from './pages/Host';
 import { UsersPage } from './pages/Users';
 import { ServersAdminPage } from './pages/ServersAdmin';
+import { LivemapPage } from './pages/Livemap';
 import { Login } from './pages/Login';
 import { NotFound, Placeholder } from './pages/Placeholder';
 import { TotpSetup, TotpVerify } from './pages/Totp';
@@ -42,6 +43,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/vps': <HostPage />,
   '/utilisateurs': <UsersPage />,
   '/serveurs': <ServersAdminPage />,
+  '/livemap': <LivemapPage />,
 };
 
 export function App() {

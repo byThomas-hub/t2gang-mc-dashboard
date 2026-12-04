@@ -61,6 +61,7 @@ function route(method: string, url: URL, body?: Record<string, unknown>): Respon
     if (rest === '/files/size') return json({ bytes: 412 * 1024 ** 2, files: 1840, truncated: false });
     if (rest === '/files/search') return json({ results: [] });
     if (rest === '/crashes') return json(data.crashes());
+    if (rest === '/livemap-status') return json({ supported: true, serverType: 'PAPER', installed: false, configPath: null, acceptDownload: null, running: true, reachable: false });
     if (rest === '/metrics') return json(data.metrics(url.searchParams.get('range') ?? '1h'));
     if (rest === '/market/installed') return json(data.marketInstalled);
     if (rest === '/market/search') return json(data.marketHits(url.searchParams.get('kind') ?? 'plugin'));

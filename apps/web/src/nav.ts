@@ -44,7 +44,7 @@ export const NAV: NavGroup[] = [
       { path: '/joueurs', label: 'Joueurs', icon: Users, permission: 'players.view' },
       { path: '/logs', label: 'Logs', icon: FileText, permission: 'logs.read' },
       { path: '/monitoring', label: 'Monitoring', icon: Gauge, permission: 'server.view' },
-      { path: '/livemap', label: 'Livemap', icon: Map, permission: 'server.view', step: 9 },
+      { path: '/livemap', label: 'Livemap', icon: Map, permission: 'server.view' },
     ],
   },
   {
