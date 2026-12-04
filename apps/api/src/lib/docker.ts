@@ -23,6 +23,8 @@ export interface ContainerDetails {
   hostPort: number | null; // port publié pour 25565/tcp
   nanoCpus: number;
   memoryLimit: number;
+  /** Code de sortie du dernier arrêt (0 = arrêt propre) */
+  exitCode: number | null;
 }
 
 export interface ContainerStats {
@@ -133,7 +135,7 @@ export function createDockerClient(baseUrl: string | undefined): DockerClient {
       const j = (await (await call(`/containers/${encodeURIComponent(containerId)}/json`)).json()) as {
         Id: string;
         Name: string;
-        State: { Status: string; StartedAt: string; Health?: { Status: string } };
+        State: { Status: string; StartedAt: string; ExitCode?: number; Health?: { Status: string } };
         Config: { Tty: boolean; Env: string[] | null; Labels: Record<string, string> | null };
         HostConfig: { NanoCpus: number; Memory: number };
         NetworkSettings: { Ports: Record<string, { HostPort: string }[] | null> | null };
@@ -157,6 +159,7 @@ export function createDockerClient(baseUrl: string | undefined): DockerClient {
         hostPort: port ? Number(port) : null,
         nanoCpus: j.HostConfig.NanoCpus ?? 0,
         memoryLimit: j.HostConfig.Memory ?? 0,
+        exitCode: j.State.Status === 'running' ? null : (j.State.ExitCode ?? null),
       };
     },
 

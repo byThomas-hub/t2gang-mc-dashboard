@@ -178,6 +178,28 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX content_history_server ON content_history (server_id, id);
   `,
+  // 9 : monitoring (un relevé toutes les 30 s ; « _host » = la machine)
+  `
+  CREATE TABLE metrics (
+    server_id  TEXT NOT NULL,
+    t          INTEGER NOT NULL,
+    cpu        REAL,
+    mem        INTEGER,
+    mem_limit  INTEGER,
+    players    INTEGER,
+    tps        REAL,
+    mspt       REAL
+  );
+  CREATE INDEX metrics_server_t ON metrics (server_id, t);
+  CREATE TABLE server_events (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    server_id  TEXT NOT NULL,
+    t          INTEGER NOT NULL,
+    kind       TEXT NOT NULL,
+    detail     TEXT
+  );
+  CREATE INDEX server_events_server_t ON server_events (server_id, t);
+  `,
 ];
 
 export function openDb(dataDir: string, filename = 'dashboard.db'): Db {

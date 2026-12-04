@@ -366,3 +366,82 @@ export const marketHistory = {
     { id: 1, at: ago(20), by: 'thomas', action: 'install', kind: 'plugin', summary: 'Installation de LuckPerms 5.5.17', added: ['LuckPerms-Bukkit-5.5.17.jar'], removed: [], backup: null, canRollback: false },
   ],
 };
+
+// ── Monitoring (étape 8) ──────────────────────────────────────────────
+const RANGE_MS: Record<string, number> = { '1h': 3600e3, '6h': 6 * 3600e3, '24h': 86400e3, '7d': 7 * 86400e3 };
+function wave(t: number, period: number, amp: number, base: number) {
+  return base + amp * Math.sin((t / period) * Math.PI * 2) + amp * 0.3 * Math.sin((t / (period / 7)) * Math.PI * 2);
+}
+export function metrics(range: string) {
+  const span = RANGE_MS[range] ?? 3600e3;
+  const step = Math.max(30e3, span / 300);
+  const now = Date.now();
+  const crashAt = now - span * 0.35;
+  const points = [];
+  for (let t = now - span; t <= now; t += step) {
+    const off = t > crashAt && t < crashAt + span * 0.02; // quelques minutes éteint après le plantage
+    if (off) continue;
+    const evening = wave(t, 86400e3, 1, 1.2);
+    const players = Math.max(0, Math.round(evening * 2 + (Math.sin(t / 7e5) > 0.6 ? 1 : 0)));
+    const lag = t > now - span * 0.6 && t < now - span * 0.55;
+    const mspt = Math.max(0.4, wave(t, 9e5, 4, 9 + players * 3) + (lag ? 45 : 0));
+    points.push({
+      t: Math.round(t / step) * step,
+      cpu: Math.round(Math.max(3, wave(t, 6e5, 12, 28 + players * 9)) * 10) / 10,
+      mem: Math.round((2.6 + players * 0.18 + 0.25 * Math.sin(t / 4e5)) * 1024 ** 3),
+      memLimit: 6 * 1024 ** 3,
+      players,
+      tps: Math.min(20, Math.round((1000 / mspt) * 10) / 10),
+      mspt: Math.round(mspt * 100) / 100,
+    });
+  }
+  return {
+    range,
+    points,
+    interval: step / 1000,
+    events: [
+      { t: crashAt, kind: 'crash', detail: 'code de sortie 137' },
+      { t: crashAt + span * 0.02, kind: 'start', detail: null },
+    ],
+  };
+}
+export const notifications = {
+  webhookSet: true,
+  webhookHint: 'https://discord.com/api/webhooks/1234567890/…k3Yz',
+  events: {
+    server_crash: true,
+    server_start: true,
+    server_stop: true,
+    player_join: true,
+    player_leave: false,
+    tps_low: true,
+    memory_high: true,
+    disk_low: true,
+    power_action: false,
+    backup_failed: true,
+    backup_ok: false,
+    config_change: true,
+    marketplace: true,
+    schedule_failed: true,
+    login: false,
+  },
+  thresholds: { tps: 15, memoryPercent: 90, diskPercent: 90 },
+  lastError: null,
+  lastSentAt: Date.now() - 42 * 60e3,
+};
+export function host(range: string) {
+  const m = metrics(range);
+  return {
+    cpuPercent: 23.5,
+    cores: 4,
+    memUsed: 5.1 * 1024 ** 3,
+    memTotal: 8 * 1024 ** 3,
+    load: [0.82, 0.74, 0.69],
+    uptimeSeconds: 19 * 86400 + 4 * 3600,
+    disks: [
+      { label: 'Serveurs', used: 31 * 1024 ** 3, total: 80 * 1024 ** 3 },
+      { label: 'Sauvegardes', used: 12 * 1024 ** 3, total: 40 * 1024 ** 3 },
+    ],
+    points: m.points.map((p) => ({ t: p.t, cpu: Math.round((p.cpu! / 4 + 6) * 10) / 10, mem: p.mem! + 1.9 * 1024 ** 3, memTotal: 8 * 1024 ** 3 })),
+  };
+}

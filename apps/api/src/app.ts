@@ -32,6 +32,10 @@ import { MarketplaceService } from './lib/marketplace.js';
 import { defaultMarketNet, type MarketNet } from './lib/market-sources.js';
 import { curseforgeKey } from './lib/versions.js';
 import { registerMarketplaceRoutes } from './routes/marketplace.js';
+import { MonitoringService } from './lib/monitoring.js';
+import { Notifier, type WebhookPoster } from './lib/notify.js';
+import { registerMonitoringRoutes } from './routes/monitoring.js';
+import { dirname } from 'node:path';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerServerRoutes } from './routes/servers.js';
 
@@ -49,9 +53,11 @@ export interface AppDeps {
   agent?: AgentClient | null;
   /** Remplaçable dans les tests : accès Modrinth / CurseForge. */
   marketNet?: MarketNet;
+  /** Remplaçable dans les tests : envoi vers Discord. */
+  webhookPoster?: WebhookPoster;
 }
 
-export async function buildApp({ config, db, docker, rconFactory, restic, startScheduler = true, agent, marketNet }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, db, docker, rconFactory, restic, startScheduler = true, agent, marketNet, webhookPoster }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     // Seul le reverse proxy déclaré peut fournir l'IP du client (X-Forwarded-For).
     trustProxy: config.trustProxy === false ? false : config.trustProxy,
@@ -129,8 +135,21 @@ export async function buildApp({ config, db, docker, rconFactory, restic, startS
     app,
     new MarketplaceService(db, files, servers, backups, agentClient ? serverConfig : null, config.serversDir, marketNet ?? defaultMarketNet, () => curseforgeKey(config.curseforgeKeyFile)),
   );
+  const notifier = new Notifier(db, app.log, webhookPoster);
+  const disks = [
+    { label: 'Serveurs', path: config.serversDir },
+    ...(config.restic && config.restic.repository.startsWith('/') ? [{ label: 'Sauvegardes', path: dirname(config.restic.repository) }] : []),
+    { label: 'Dashboard', path: config.dataDir === ':memory:' ? config.serversDir : config.dataDir },
+  ];
+  const monitoring = new MonitoringService(db, docker, servers, notifier, app.log, disks);
+  serverConfig.onApplying = (id) => monitoring.expectDowntime(id, 10 * 60_000);
+  registerMonitoringRoutes(app, monitoring, notifier);
+  app.addHook('onClose', async () => (monitoring.stop(), notifier.close()));
   if (startScheduler && config.env !== 'test') {
-    app.addHook('onReady', async () => void scheduler.start());
+    app.addHook('onReady', async () => {
+      void scheduler.start();
+      monitoring.start();
+    });
   }
   app.addHook('onClose', async () => scheduler.stop());
 

@@ -13,11 +13,27 @@ export interface AuditEntry {
   details?: Record<string, unknown>;
 }
 
+/** Abonnés aux événements du journal (notifications Discord, monitoring). */
+export type AuditListener = (e: AuditEntry & { at: number }) => void;
+const listeners = new Set<AuditListener>();
+export function onAudit(fn: AuditListener): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
 export function audit(db: Db, e: AuditEntry) {
+  const at = Date.now();
+  for (const fn of listeners) {
+    try {
+      fn({ ...e, at });
+    } catch {
+      // un abonné en erreur ne doit jamais empêcher la journalisation
+    }
+  }
   db.prepare(
     'INSERT INTO audit_log (at, user_id, username, ip, category, action, server_id, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(
-    Date.now(),
+    at,
     e.userId ?? null,
     e.username ?? null,
     e.ip ?? null,

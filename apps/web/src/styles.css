@@ -3173,3 +3173,190 @@ select {
     justify-content: flex-end;
   }
 }
+
+/* ── Étape 8 : monitoring, VPS, alertes Discord ─────────────── */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.stat-card {
+  display: grid;
+  gap: 0.15rem;
+  align-content: start;
+}
+.stat-value {
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.stat-card.ok .stat-value {
+  color: var(--ok);
+}
+.stat-card.bad .stat-value {
+  color: var(--bad);
+}
+.chart-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.chart-card h2,
+.discord-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.95rem;
+  margin: 0 0 0.5rem;
+}
+.chart {
+  position: relative;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+.chart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.chart-ref {
+  stroke: var(--text-muted);
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.6;
+}
+.chart-cursor {
+  stroke: var(--text-muted);
+  vector-effect: non-scaling-stroke;
+}
+.chart-marker {
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.7;
+}
+.chart-marker.start {
+  stroke: var(--ok);
+}
+.chart-marker.stop {
+  stroke: var(--text-muted);
+  stroke-dasharray: 3 3;
+}
+.chart-marker.crash {
+  stroke: var(--bad);
+}
+.chart-axis {
+  fill: var(--text-muted);
+  font-size: 10px;
+}
+.chart-tip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.chart-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.event-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.event {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.event-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.event.start .event-dot {
+  background: var(--ok);
+}
+.event.crash .event-dot {
+  background: var(--bad);
+}
+.event.crash strong {
+  color: var(--bad);
+}
+.grow-left {
+  margin-left: auto;
+}
+.discord-card {
+  display: grid;
+  gap: 0.6rem;
+}
+.notify-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin-top: 0.25rem;
+}
+.notify-group {
+  display: grid;
+  gap: 0.3rem;
+  align-content: start;
+}
+.notify-thresholds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+}
+.threshold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.threshold input {
+  width: 70px;
+}
+.disk-list {
+  display: grid;
+  gap: 0.75rem;
+}
+.disk-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+.bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ok);
+}
+.bar.warn span {
+  background: var(--warn);
+}
+.bar.bad span {
+  background: var(--bad);
+}

@@ -27,6 +27,8 @@ const WORLD_FIELDS: (keyof ServerSpec)[] = ['type', 'version', 'loaderVersion', 
  */
 export class ServerConfigService {
   private busy = false;
+  /** Prévenu juste avant que l'agent recrée le serveur (ce n'est pas un plantage). */
+  onApplying: ((serverId: string) => void) | null = null;
 
   constructor(
     private db: Db,
@@ -97,6 +99,7 @@ export class ServerConfigService {
         backup = snap.shortId;
       }
 
+      this.onApplying?.(serverId);
       const res = await this.a().apply(next);
       if (!res.ok) {
         throw new ConfigError(`${res.error}${res.log ? ` (${res.log.trim().split('\n').slice(-2).join(' ')})` : ''}`, 502);

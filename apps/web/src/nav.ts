@@ -42,7 +42,7 @@ export const NAV: NavGroup[] = [
       { path: '/console', label: 'Console', icon: SquareTerminal, permission: 'console.read' },
       { path: '/joueurs', label: 'Joueurs', icon: Users, permission: 'players.view' },
       { path: '/logs', label: 'Logs', icon: FileText, permission: 'logs.read' },
-      { path: '/monitoring', label: 'Monitoring', icon: Gauge, permission: 'server.view', step: 8 },
+      { path: '/monitoring', label: 'Monitoring', icon: Gauge, permission: 'server.view' },
       { path: '/livemap', label: 'Livemap', icon: Map, permission: 'server.view', step: 9 },
     ],
   },
@@ -69,7 +69,7 @@ export const NAV: NavGroup[] = [
     label: 'Administration',
     items: [
       { path: '/utilisateurs', label: 'Utilisateurs', icon: ShieldCheck, permission: 'users.manage', step: 9 },
-      { path: '/vps', label: 'Ressources du VPS', icon: Activity, permission: 'servers.manage', step: 8 },
+      { path: '/vps', label: 'Ressources du VPS', icon: Activity, permission: 'servers.manage' },
     ],
   },
 ];

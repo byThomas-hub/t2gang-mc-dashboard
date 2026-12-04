@@ -45,6 +45,7 @@ export function createFakeDocker() {
       hostPort: 25565,
       nanoCpus: 0,
       memoryLimit: 0,
+      exitCode: state.value === 'running' ? null : 0,
     }),
     stats: async () => ({ cpuPercent: 42.42, cpuCores: 8, memoryUsed: 1024 ** 3, memoryLimit: 8 * 1024 ** 3 }),
     power: async (_id, action) => {

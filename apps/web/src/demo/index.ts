@@ -21,6 +21,8 @@ function route(method: string, url: URL, body?: Record<string, unknown>): Respon
   if (p === '/api/auth/passkeys') return json({ passkeys: [{ id: 'demo', name: 'Mac', synced: true, createdAt: new Date(Date.now() - 864e5 * 6).toISOString(), lastUsedAt: new Date().toISOString() }] });
   if (p === '/api/servers') return json(data.servers);
   if (p === '/api/audit') return json(data.audit);
+  if (p === '/api/notifications') return json(data.notifications);
+  if (p === '/api/host') return json(data.host(url.searchParams.get('range') ?? '24h'));
   if (p.startsWith('/api/versions/')) return json(data.versions(p.split('/').pop()!.toUpperCase()));
   if (p === '/api/modpacks/search') return json(data.modpacks);
   if (/^\/api\/modpacks\/modrinth\/[^/]+\/versions$/.test(p)) {
@@ -55,6 +57,7 @@ function route(method: string, url: URL, body?: Record<string, unknown>): Respon
     }
     if (rest === '/files/size') return json({ bytes: 412 * 1024 ** 2, files: 1840, truncated: false });
     if (rest === '/files/search') return json({ results: [] });
+    if (rest === '/metrics') return json(data.metrics(url.searchParams.get('range') ?? '1h'));
     if (rest === '/market/installed') return json(data.marketInstalled);
     if (rest === '/market/search') return json(data.marketHits(url.searchParams.get('kind') ?? 'plugin'));
     if (rest === '/market/versions') return json(data.marketVersions(url.searchParams.get('project') ?? 'plugin'));
