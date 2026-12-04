@@ -12,6 +12,7 @@ import {
   Network,
   Package,
   Puzzle,
+  Server,
   Settings,
   ShieldCheck,
   SquareTerminal,
@@ -68,6 +69,7 @@ export const NAV: NavGroup[] = [
   {
     label: 'Administration',
     items: [
+      { path: '/serveurs', label: 'Serveurs', icon: Server, permission: 'servers.manage' },
       { path: '/utilisateurs', label: 'Utilisateurs', icon: ShieldCheck, permission: 'users.manage' },
       { path: '/vps', label: 'Ressources du VPS', icon: Activity, permission: 'servers.manage' },
     ],

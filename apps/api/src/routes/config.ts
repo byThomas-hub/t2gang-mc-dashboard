@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { SERVER_TYPES, type ServerType } from '@mcd/shared';
+import { SERVER_SPEC_ID_RE, SERVER_TYPES, type ServerType } from '@mcd/shared';
+import type { ServerAdminService } from '../lib/server-admin.js';
 import { ConfigError, type ServerConfigService } from '../lib/server-config.js';
 import { curseforgeFiles, curseforgeKey, modrinthVersions, searchCurseforge, searchModrinth, versionsFor } from '../lib/versions.js';
 import type { Actor } from '../lib/servers.js';
@@ -86,6 +87,37 @@ export function registerConfigRoutes(app: FastifyInstance, config: ServerConfigS
       const key = curseforgeKey(cfKeyFile);
       if (!key) throw new ConfigError('Pas de clé API CurseForge.', 409);
       return { versions: await curseforgeFiles(key, id) };
+    }),
+  );
+}
+
+export function registerServerAdminRoutes(app: FastifyInstance, admin: ServerAdminService) {
+  const manage = { kind: 'permission', permission: 'servers.manage' } as const;
+  app.get('/api/servers-admin', { config: { access: manage } }, (_req, reply) => handle(reply, async () => ({ servers: await admin.list() })));
+
+  app.post('/api/servers-admin', { config: { access: manage, rateLimit: { max: 5, timeWindow: '1 minute' } } }, (req, reply) =>
+    handle(reply, async () => {
+      const b = z
+        .object({
+          id: z.string().regex(SERVER_SPEC_ID_RE),
+          name: z.string().min(1).max(40),
+          type: z.enum(SERVER_TYPES),
+          version: z.string().max(20),
+          memory: z.string().max(8),
+          port: z.number().int().min(1024).max(65535).nullable().optional(),
+          arclightType: z.enum(['NEOFORGE', 'FORGE', 'FABRIC']).nullable().optional(),
+        })
+        .parse(req.body);
+      return admin.create(b, actorOf(req));
+    }),
+  );
+
+  app.delete('/api/servers-admin/:id', { config: { access: manage, rateLimit: { max: 5, timeWindow: '1 minute' } } }, (req, reply) =>
+    handle(reply, async () => {
+      const id = (req.params as { id: string }).id;
+      if (!SERVER_SPEC_ID_RE.test(id)) throw new ConfigError('Serveur invalide.');
+      const b = z.object({ confirmName: z.string().max(40) }).parse(req.body);
+      return admin.remove(id, b.confirmName, actorOf(req));
     }),
   );
 }

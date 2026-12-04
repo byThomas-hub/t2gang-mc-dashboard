@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -34,16 +34,23 @@ const SPEC: ServerSpec = {
 
 function fakeAgent() {
   const applied: ServerSpec[] = [];
-  let current = { ...SPEC };
+  let specs: ServerSpec[] = [{ ...SPEC }];
+  const removed: string[] = [];
   const agent: AgentClient = {
-    list: async () => ({ servers: [current], curseforgeKey: false }),
+    list: async () => ({ servers: specs, curseforgeKey: false }),
     apply: async (spec) => {
       applied.push(spec);
-      current = spec;
+      specs = specs.some((s) => s.id === spec.id) ? specs.map((s) => (s.id === spec.id ? spec : s)) : [...specs, spec];
+      return { ok: true };
+    },
+    remove: async (id) => {
+      if (specs.length <= 1) return { ok: false, error: 'Impossible de supprimer le dernier serveur.', status: 409 };
+      removed.push(id);
+      specs = specs.filter((s) => s.id !== id);
       return { ok: true };
     },
   };
-  return { agent, applied };
+  return { agent, applied, removed };
 }
 
 /** restic minimal : chaque sauvegarde réussit (ou échoue si fail = true). */
@@ -103,7 +110,7 @@ async function as(role: Role) {
   const id = await createUser(db, `u-${role}`, 'un-mot-de-passe-solide', role);
   const { token, csrfToken } = createSession(db, id, 'done', {});
   const headers = { cookie: `__Host-mcd_session=${token}`, origin: ORIGIN, 'x-csrf-token': csrfToken };
-  return (method: 'GET' | 'PATCH', url: string, payload?: object) => app.inject({ method, url, payload, headers });
+  return (method: 'GET' | 'PATCH' | 'POST' | 'DELETE', url: string, payload?: object) => app.inject({ method, url, payload, headers });
 }
 
 describe('changer de version / de type', () => {
@@ -174,5 +181,31 @@ describe('versions NeoForge', () => {
     expect(neoforgeToMc('21.1.268')).toBe('1.21.1');
     expect(neoforgeToMc('21.0.5-beta')).toBe('1.21');
     expect(neoforgeToMc('20.4.237')).toBe('1.20.4');
+  });
+});
+
+describe('créer / supprimer un serveur', () => {
+  it('création : port libre choisi tout seul, Java adapté, réservé à l’admin', async () => {
+    expect((await (await as('moderator'))('POST', '/api/servers-admin', { id: 'test', name: 'Test', type: 'PAPER', version: '26.3', memory: '2G' })).statusCode).toBe(403);
+    const call = await as('admin');
+    const res = await call('POST', '/api/servers-admin', { id: 'test', name: 'Test', type: 'PAPER', version: '1.20.1', memory: '2G' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ id: 'test', port: 25566, javaTag: 'java17', aikarFlags: true });
+    expect((await call('POST', '/api/servers-admin', { id: 'test', name: 'Doublon', type: 'PAPER', version: '26.3', memory: '2G' })).statusCode).toBe(409);
+    expect((await call('POST', '/api/servers-admin', { id: '../x', name: 'X', type: 'PAPER', version: '26.3', memory: '2G' })).statusCode).toBe(400);
+  });
+
+  it('suppression : nom recopié, sauvegarde avant, fichiers mis de côté', async () => {
+    const call = await as('admin');
+    await call('POST', '/api/servers-admin', { id: 'test', name: 'Test', type: 'VANILLA', version: '26.3', memory: '1G' });
+    await mkdir(join(base, 'test', 'world'), { recursive: true });
+    expect((await call('DELETE', '/api/servers-admin/test', { confirmName: 'test' })).statusCode).toBe(400);
+    const res = await call('DELETE', '/api/servers-admin/test', { confirmName: 'Test' });
+    expect(res.statusCode).toBe(200);
+    expect(restic.state.backups).toBe(1);
+    expect(agent.removed).toEqual(['test']);
+    const kept = await readdir(join(base, '.supprimes'));
+    expect(kept[0]).toMatch(/^test-/);
+    expect((await call('DELETE', '/api/servers-admin/main', { confirmName: 'Serveur principal' })).statusCode).toBe(409); // le dernier
   });
 });

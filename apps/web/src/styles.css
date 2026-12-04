@@ -2094,11 +2094,7 @@ select {
 }
 .text-accent {
   color: var(--accent-strong);
-}
-.text-ok {
-  color: var(--ok);
-}
-.text-warn {
+}.text-warn {
   color: var(--warn);
 }
 .nudge {
@@ -3470,4 +3466,27 @@ select {
 }
 .diagnose-result .crash-details {
   margin-left: 0;
+}
+.new-server {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.6rem;
+  align-items: start;
+  margin-bottom: 0.5rem;
+}
+.new-server label {
+  display: grid;
+  grid-template-rows: auto 38px;
+  gap: 0.2rem;
+}
+.new-server label > input,
+.new-server label > select {
+  height: 38px;
+}
+.new-server > button {
+  align-self: end;
+  height: 38px;
+}
+.text-ok {
+  color: var(--ok);
 }

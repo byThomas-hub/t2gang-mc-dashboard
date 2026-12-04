@@ -175,6 +175,25 @@ const server = createServer(async (req, res) => {
         busy = false;
       }
     }
+    // Suppression : le conteneur est arrêté puis retiré ; les fichiers restent (le dashboard les archive)
+    if (m && req.method === 'DELETE') {
+      const id = m[1]!;
+      if (!SERVER_SPEC_ID_RE.test(id)) return send(res, 400, { error: 'Identifiant invalide.' });
+      if (busy) return send(res, 409, { error: 'Une autre opération est en cours.' });
+      busy = true;
+      try {
+        const specs = await readSpecs();
+        if (!specs.some((s) => s.id === id)) return send(res, 404, { error: 'Serveur inconnu.' });
+        if (specs.length <= 1) return send(res, 409, { error: 'Impossible de supprimer le dernier serveur.' });
+        const rm = await compose(['rm', '--stop', '--force', `mc-${id}`]);
+        if (rm.code !== 0) return send(res, 500, { error: 'Docker Compose n’a pas pu retirer le serveur.', log: rm.output });
+        await saveSpecs(specs.filter((s) => s.id !== id));
+        log('serveur supprimé', { id });
+        return send(res, 200, { ok: true });
+      } finally {
+        busy = false;
+      }
+    }
     return send(res, 404, { error: 'Inconnu.' });
   } catch (err) {
     log('erreur', { err: (err as Error).message });

@@ -4,6 +4,7 @@ import type { ServerSpec } from '@mcd/shared';
 export interface AgentClient {
   list(): Promise<{ servers: ServerSpec[]; curseforgeKey: boolean }>;
   apply(spec: ServerSpec, create?: boolean): Promise<{ ok: true } | { ok: false; error: string; log?: string }>;
+  remove(id: string): Promise<{ ok: true } | { ok: false; error: string; status: number }>;
 }
 
 export class AgentError extends Error {
@@ -43,6 +44,11 @@ export function createAgentClient(url: string | undefined, token: string | undef
       const r = await call(create ? 'POST' : 'PUT', `/servers/${encodeURIComponent(spec.id)}`, spec, 15 * 60_000);
       if (r.status === 200) return { ok: true };
       return { ok: false, error: String(r.data.error ?? `Erreur ${r.status}`), log: typeof r.data.log === 'string' ? r.data.log : undefined };
+    },
+    async remove(id) {
+      const r = await call('DELETE', `/servers/${encodeURIComponent(id)}`, undefined, 3 * 60_000);
+      if (r.status === 200) return { ok: true };
+      return { ok: false, error: String(r.data.error ?? `Erreur ${r.status}`), status: r.status };
     },
   };
 }

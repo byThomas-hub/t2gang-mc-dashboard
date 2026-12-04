@@ -120,7 +120,7 @@ function fakeAgent(spec: Partial<ServerSpec>) {
     extraPorts: [],
     ...spec,
   };
-  const agent: AgentClient = { list: async () => ({ servers: [current], curseforgeKey: false }), apply: async () => ({ ok: true }) };
+  const agent: AgentClient = { list: async () => ({ servers: [current], curseforgeKey: false }), apply: async () => ({ ok: true }), remove: async () => ({ ok: true }) };
   return agent;
 }
 

@@ -469,3 +469,9 @@ export function demoCrash(t: number) {
   };
 }
 export const crashes = () => ({ crashes: [demoCrash(Date.now() - 3 * 3600e3)] });
+
+// ── Serveurs (étape 9) ────────────────────────────────────────────────
+const demoSpec = (id: string, name: string, type: string, port: number, memory: string) => ({
+  id, name, type, version: '26.3', loaderVersion: null, arclightType: null, javaTag: 'latest', memory, aikarFlags: true, jvmXXOpts: [], modpack: null, port, extraPorts: [],
+});
+export const serversAdmin = { servers: [demoSpec('main', 'Serveur principal', 'PAPER', 25565, '6G'), demoSpec('creatif', 'Créatif', 'VANILLA', 25566, '2G')] };

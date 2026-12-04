@@ -27,7 +27,8 @@ import { Scheduler } from './lib/scheduler.js';
 import { registerBackupRoutes } from './routes/backups.js';
 import { createAgentClient, type AgentClient } from './lib/agent.js';
 import { ServerConfigService } from './lib/server-config.js';
-import { registerConfigRoutes } from './routes/config.js';
+import { registerConfigRoutes, registerServerAdminRoutes } from './routes/config.js';
+import { ServerAdminService } from './lib/server-admin.js';
 import { MarketplaceService } from './lib/marketplace.js';
 import { defaultMarketNet, type MarketNet } from './lib/market-sources.js';
 import { curseforgeKey } from './lib/versions.js';
@@ -133,6 +134,7 @@ export async function buildApp({ config, db, docker, rconFactory, restic, startS
   const agentClient = agent !== undefined ? agent : config.agent ? createAgentClient(config.agent.url, readSecretFile(config.agent.tokenFile)) : null;
   const serverConfig = new ServerConfigService(db, agentClient, backups);
   registerConfigRoutes(app, serverConfig, config.curseforgeKeyFile);
+  registerServerAdminRoutes(app, new ServerAdminService(db, agentClient, backups, config.serversDir));
   registerMarketplaceRoutes(
     app,
     new MarketplaceService(db, files, servers, backups, agentClient ? serverConfig : null, config.serversDir, marketNet ?? defaultMarketNet, () => curseforgeKey(config.curseforgeKeyFile)),
