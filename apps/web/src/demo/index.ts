@@ -14,6 +14,7 @@ function route(method: string, url: URL, body?: Record<string, unknown>): Respon
     // La « connexion » et la déconnexion ne font rien en démo
     if (p === '/api/auth/logout') return json({ ok: true });
     // Le plan d'installation ne modifie rien : on le montre
+    if (p === '/api/servers/main/crashes/analyze') return json({ ...data.demoCrash(Date.now()), cause: 'unknown', title: 'Cause non reconnue' });
     if (p === '/api/servers/main/market/plan') return json(data.marketPlan(String(body?.projectId ?? 'plugin'), (body?.versionId as string) ?? null));
     return blocked();
   }
@@ -58,6 +59,7 @@ function route(method: string, url: URL, body?: Record<string, unknown>): Respon
     }
     if (rest === '/files/size') return json({ bytes: 412 * 1024 ** 2, files: 1840, truncated: false });
     if (rest === '/files/search') return json({ results: [] });
+    if (rest === '/crashes') return json(data.crashes());
     if (rest === '/metrics') return json(data.metrics(url.searchParams.get('range') ?? '1h'));
     if (rest === '/market/installed') return json(data.marketInstalled);
     if (rest === '/market/search') return json(data.marketHits(url.searchParams.get('kind') ?? 'plugin'));

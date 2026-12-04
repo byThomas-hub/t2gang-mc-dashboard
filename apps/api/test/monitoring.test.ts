@@ -14,6 +14,7 @@ import { MonitoringService, parseTickQuery } from '../src/lib/monitoring.js';
 import { discordSafe, Notifier } from '../src/lib/notify.js';
 import { ServerManager, type Rcon } from '../src/lib/servers.js';
 import { createFakeDocker } from './helpers.js';
+import { FileService } from '../src/lib/files.js';
 
 const ORIGIN = 'https://mc.example.test';
 const HOOK = 'https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz_ABCDEFG-123';
@@ -50,7 +51,8 @@ function bench() {
   const reply = { status: 204 };
   const notifier = new Notifier(db, silent, async (url, body) => (posts.push({ url, body: body as never }), reply), 0);
   notifier.update({ webhook: HOOK, events: { player_leave: true } }, { userId: 1, username: 'thomas', ip: '' });
-  const monitoring = new MonitoringService(db, fake.docker, servers, notifier, silent, [], 30_000);
+  const files = new FileService(join(tmpdir(), 'mcd-none'));
+  const monitoring = new MonitoringService(db, fake.docker, servers, notifier, files, silent, [], 30_000);
   const titles = () => posts.flatMap((p) => p.body.embeds.map((e) => e.title));
   const settle = () => new Promise((r) => setTimeout(r, 20));
   return { db, fake, rcon, monitoring, notifier, posts, titles, settle, reply, close: () => (monitoring.stop(), notifier.close(), db.close()) };
@@ -98,6 +100,27 @@ describe('monitoring', () => {
     const kinds = (b.db.prepare('SELECT kind FROM server_events ORDER BY id').all() as { kind: string }[]).map((r) => r.kind);
     expect(kinds).toEqual(['stop', 'start', 'crash']);
     expect(b.posts.every((p) => JSON.stringify(p.body.allowed_mentions) === '{"parse":[]}')).toBe(true);
+  });
+
+  it('plantage en boucle : diagnostic enregistré, une alerte pour le 1er plantage puis une seule « en boucle »', async () => {
+    b.fake.state.logLines = ['[10:05:00] [ServerMain/ERROR]: java.lang.OutOfMemoryError: Java heap space'];
+    const inspect = b.fake.docker.inspect;
+    let started = 0;
+    b.fake.docker.inspect = async (id) => ({ ...(await inspect(id)), startedAt: `2026-12-04T10:0${started}:00Z` });
+    const t0 = Date.now();
+    await b.monitoring.sampleServer('main', t0);
+    for (let i = 1; i <= 5; i++) {
+      started = i; // Docker relance le conteneur, qui replante
+      await b.monitoring.sampleServer('main', t0 + i * 30_000);
+    }
+    await b.settle();
+    const crashTitles = b.titles().filter((t) => /planté|boucle/.test(t));
+    expect(crashTitles).toEqual(['Le serveur a planté et redémarré tout seul', 'Le serveur plante en boucle']);
+    expect(b.posts[0]!.body.embeds[0]).toMatchObject({ description: expect.stringContaining('Mémoire insuffisante') });
+    const crashes = b.monitoring.crashes('main');
+    expect(crashes[0]).toMatchObject({ cause: 'out-of-memory', source: 'logs' });
+    const m = b.monitoring.metrics('main', '1h', t0 + 200_000);
+    expect(m.events.find((e) => e.kind === 'crash')?.crash?.title).toBe('Mémoire insuffisante');
   });
 
   it('TPS bas pendant plus de 2 minutes : une seule alerte', async () => {

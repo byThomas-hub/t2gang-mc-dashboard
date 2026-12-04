@@ -400,7 +400,7 @@ export function metrics(range: string) {
     points,
     interval: step / 1000,
     events: [
-      { t: crashAt, kind: 'crash', detail: 'code de sortie 137' },
+      { t: crashAt, kind: 'crash', detail: 'code de sortie 1', crash: demoCrash(crashAt) },
       { t: crashAt + span * 0.02, kind: 'start', detail: null },
     ],
   };
@@ -454,3 +454,18 @@ export const users = {
     { id: 3, username: 'copain', role: 'viewer', totpEnabled: false, passkeys: 0, createdAt: Date.now() - 3 * 864e5, lastSeenAt: null, sessions: 0, locked: false, isMe: false },
   ],
 };
+
+export function demoCrash(t: number) {
+  return {
+    id: 1,
+    t,
+    cause: 'out-of-memory',
+    title: 'Mémoire insuffisante',
+    explanation: 'Java a manqué de mémoire. Fréquent avec des mods, une grande carte ou beaucoup de joueurs.',
+    fix: 'Augmente la mémoire dans Paramètres › Hébergement (4 Go minimum pour un modpack), ou retire des mods lourds.',
+    evidence: '[21:14:02] [Server thread/ERROR]: Encountered an unexpected exception\njava.lang.OutOfMemoryError: Java heap space\n\tat net.minecraft.world.level.chunk...',
+    causedBy: null,
+    source: 'crash-reports/crash-2026-12-03_21.14.02-server.txt + logs',
+  };
+}
+export const crashes = () => ({ crashes: [demoCrash(Date.now() - 3 * 3600e3)] });

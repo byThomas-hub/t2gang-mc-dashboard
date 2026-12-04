@@ -8,6 +8,7 @@ import { ServerHeader } from '../components/ServerHeader';
 import { CrewSays } from '../components/Crew';
 import { PasskeyNudge } from '../components/PasskeyNudge';
 import { CREW } from '../lib/crew';
+import { CrashBanner } from '../components/CrashCard';
 
 /** États communs : Docker injoignable, aucun serveur, chargement. Renvoie null si tout va bien. */
 export function ServerGate() {
@@ -86,6 +87,7 @@ export function Dashboard() {
       ) : (
         <div className="stack">
           <PasskeyNudge />
+          {can('logs.read') && <CrashBanner key={status.id} serverId={status.id} />}
           <ServerHeader status={status} />
           <PowerControls status={status} />
           {can('console.read') && (

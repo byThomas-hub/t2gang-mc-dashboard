@@ -200,6 +200,23 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX server_events_server_t ON server_events (server_id, t);
   `,
+  // 10 : diagnostics de plantage
+  `
+  CREATE TABLE crash_reports (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    server_id   TEXT NOT NULL,
+    t           INTEGER NOT NULL,
+    event_id    INTEGER,
+    cause       TEXT NOT NULL,
+    title       TEXT NOT NULL,
+    explanation TEXT NOT NULL,
+    fix         TEXT NOT NULL,
+    evidence    TEXT,
+    caused_by   TEXT,
+    source      TEXT NOT NULL
+  );
+  CREATE INDEX crash_reports_server_t ON crash_reports (server_id, t);
+  `,
 ];
 
 export function openDb(dataDir: string, filename = 'dashboard.db'): Db {

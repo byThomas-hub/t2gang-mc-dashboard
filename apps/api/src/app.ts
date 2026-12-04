@@ -143,7 +143,7 @@ export async function buildApp({ config, db, docker, rconFactory, restic, startS
     ...(config.restic && config.restic.repository.startsWith('/') ? [{ label: 'Sauvegardes', path: dirname(config.restic.repository) }] : []),
     { label: 'Dashboard', path: config.dataDir === ':memory:' ? config.serversDir : config.dataDir },
   ];
-  const monitoring = new MonitoringService(db, docker, servers, notifier, app.log, disks);
+  const monitoring = new MonitoringService(db, docker, servers, notifier, files, app.log, disks);
   serverConfig.onApplying = (id) => monitoring.expectDowntime(id, 10 * 60_000);
   registerMonitoringRoutes(app, monitoring, notifier);
   app.addHook('onClose', async () => (monitoring.stop(), notifier.close()));

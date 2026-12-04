@@ -1,15 +1,31 @@
 import { readFile, statfs } from 'node:fs/promises';
 import os from 'node:os';
 import type { FastifyBaseLogger } from 'fastify';
-import { METRIC_RANGE_MS, tpsFromMspt, type DiskUsage, type HostStats, type MetricPoint, type MetricRange, type MetricsResponse, type ServerEvent } from '@mcd/shared';
+import { METRIC_RANGE_MS, tpsFromMspt, type CrashAnalysis, type DiskUsage, type HostStats, type MetricPoint, type MetricRange, type MetricsResponse, type ServerEvent } from '@mcd/shared';
 import type { Db } from '../db.js';
 import { onAudit } from './audit.js';
 import type { DockerClient } from './docker.js';
 import { discordSafe, type Notifier } from './notify.js';
+import { collectCrashText, diagnose } from './crash.js';
+import type { FileService } from './files.js';
 import { parseListResponse } from './rcon.js';
 import type { ServerManager } from './servers.js';
 
 const HOST = '_host';
+
+interface CrashRow {
+  id: number;
+  t: number;
+  cause: string;
+  title: string;
+  explanation: string;
+  fix: string;
+  evidence: string | null;
+  caused_by: string | null;
+  source: string;
+  event_id: number | null;
+}
+const fromCrashRow = (r: CrashRow): CrashAnalysis => ({ id: r.id, t: r.t, cause: r.cause, title: r.title, explanation: r.explanation, fix: r.fix, evidence: r.evidence, causedBy: r.caused_by, source: r.source });
 const KEEP_METRICS_MS = 14 * 86400_000;
 const KEEP_EVENTS_MS = 90 * 86400_000;
 const TPS_ALERT_AFTER = 2 * 60_000;
@@ -52,6 +68,7 @@ export class MonitoringService {
   private cpuPrev: { idle: number; total: number } | null = null;
   private lastHostCpu: number | null = null;
   private diskAlertAt = new Map<string, number>();
+  private loopAlerted = new Map<string, number>();
   private lastPrune = 0;
   private unsubscribe: () => void;
   private ticking = false;
@@ -61,6 +78,7 @@ export class MonitoringService {
     private docker: DockerClient,
     private servers: ServerManager,
     private notifier: Notifier,
+    private files: FileService,
     private log: FastifyBaseLogger,
     private disks: { label: string; path: string }[],
     private intervalMs = 30_000,
@@ -104,6 +122,7 @@ export class MonitoringService {
         this.lastPrune = now;
         this.db.prepare('DELETE FROM metrics WHERE t < ?').run(now - KEEP_METRICS_MS);
         this.db.prepare('DELETE FROM server_events WHERE t < ?').run(now - KEEP_EVENTS_MS);
+        this.db.prepare('DELETE FROM crash_reports WHERE t < ?').run(now - KEEP_EVENTS_MS);
       }
     } finally {
       this.ticking = false;
@@ -111,8 +130,57 @@ export class MonitoringService {
   }
 
   // ── Serveurs ──────────────────────────────────────────────────────────
-  private event(serverId: string, t: number, kind: ServerEvent['kind'], detail: string | null) {
-    this.db.prepare('INSERT INTO server_events (server_id, t, kind, detail) VALUES (?, ?, ?, ?)').run(serverId, t, kind, detail);
+  private event(serverId: string, t: number, kind: ServerEvent['kind'], detail: string | null): number {
+    return Number(this.db.prepare('INSERT INTO server_events (server_id, t, kind, detail) VALUES (?, ?, ?, ?)').run(serverId, t, kind, detail).lastInsertRowid);
+  }
+
+  /**
+   * Plantage : diagnostic (crash-report + fin des logs), puis une alerte qui donne la cause.
+   * En cas de boucle (Docker relance, ça replante…), une seule alerte « plante en boucle ».
+   */
+  private async onCrash(serverId: string, now: number, detail: string, since: number) {
+    const recent = (this.db.prepare("SELECT COUNT(*) AS n FROM server_events WHERE server_id = ? AND kind = 'crash' AND t > ?").get(serverId, now - 10 * 60_000) as { n: number }).n;
+    if (recent >= 1 && (this.loopAlerted.get(serverId) ?? 0) > now - 30 * 60_000) return; // boucle déjà signalée
+    const eventId = this.event(serverId, now, 'crash', detail);
+    const a = await this.analyze(serverId, since, eventId, now).catch(() => null);
+    if (recent >= 2) {
+      this.loopAlerted.set(serverId, now);
+      this.notifier.notify({
+        event: 'server_crash',
+        title: 'Le serveur plante en boucle',
+        description: `${recent + 1} plantages en 10 minutes.${a ? ` Cause probable : **${discordSafe(a.title)}**. ${discordSafe(a.fix, 500)}` : ''}`,
+        serverId,
+      });
+    } else if (recent === 0) {
+      this.notifier.notify({
+        event: 'server_crash',
+        title: detail === 'redémarré tout seul' ? 'Le serveur a planté et redémarré tout seul' : 'Le serveur a planté',
+        description: a ? `Cause probable : **${discordSafe(a.title)}**\n${discordSafe(a.fix, 500)}` : 'Regarde la console et les logs.',
+        serverId,
+      });
+    }
+  }
+
+  /** Diagnostic à la demande (bouton) ou après un plantage. */
+  async analyze(serverId: string, sinceArg?: number, eventId: number | null = null, now = Date.now()): Promise<CrashAnalysis> {
+    let since = sinceArg ?? now - 15 * 60_000;
+    if (sinceArg === undefined) {
+      // À la demande : serveur allumé → seulement le démarrage en cours
+      const st = await this.servers.status(serverId).catch(() => null);
+      if (st?.state === 'running' && st.startedAt) since = Date.parse(st.startedAt) - 5000;
+    }
+    const { text, source, exitCode } = await collectCrashText(serverId, this.files, this.docker, since);
+    const d = diagnose(text, exitCode);
+    const id = Number(
+      this.db
+        .prepare('INSERT INTO crash_reports (server_id, t, event_id, cause, title, explanation, fix, evidence, caused_by, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(serverId, now, eventId, d.cause, d.title, d.explanation, d.fix, d.evidence, d.causedBy, source).lastInsertRowid,
+    );
+    return { id, t: now, source, ...d };
+  }
+
+  crashes(serverId: string, limit = 20): CrashAnalysis[] {
+    return (this.db.prepare('SELECT * FROM crash_reports WHERE server_id = ? ORDER BY t DESC LIMIT ?').all(serverId, limit) as unknown as CrashRow[]).map(fromCrashRow);
   }
 
   async sampleServer(serverId: string, now = Date.now()) {
@@ -131,17 +199,19 @@ export class MonitoringService {
         const found = await this.docker.findServer(serverId).catch(() => null);
         const details = found ? await this.docker.inspect(found.containerId).catch(() => null) : null;
         const crashed = !intended && (st.state === 'restarting' || (details?.exitCode ?? 0) !== 0);
-        const detail = crashed ? `code de sortie ${details?.exitCode ?? '?'}` : intended ? null : 'arrêté hors du dashboard';
-        this.event(serverId, now, crashed ? 'crash' : 'stop', detail);
-        this.notifier.notify(
-          crashed
-            ? { event: 'server_crash', title: 'Le serveur a planté', description: 'Il s’est arrêté sans que personne ne le demande. Regarde la console et les logs.', serverId }
-            : { event: 'server_stop', title: 'Serveur arrêté', description: detail ?? undefined, serverId },
-        );
+        const since = w.startedAt ? Date.parse(w.startedAt) : now - 15 * 60_000;
+        if (crashed) await this.onCrash(serverId, now, `code de sortie ${details?.exitCode ?? '?'}`, since);
+        else {
+          const detail = intended ? null : 'arrêté hors du dashboard';
+          this.event(serverId, now, 'stop', detail);
+          this.notifier.notify({ event: 'server_stop', title: 'Serveur arrêté', description: detail ?? undefined, serverId });
+        }
       } else if (running && w.startedAt && st.startedAt && st.startedAt !== w.startedAt && !intended) {
         // Arrêté et relancé entre deux relevés (redémarrage automatique de Docker)
-        this.event(serverId, now, 'crash', 'redémarré tout seul');
-        this.notifier.notify({ event: 'server_crash', title: 'Le serveur a planté et redémarré tout seul', serverId });
+        await this.onCrash(serverId, now, 'redémarré tout seul', Date.parse(w.startedAt));
+      } else if (!w.running && !running && st.state === 'restarting' && !intended && w.startedAt !== st.startedAt) {
+        // Boucle de plantage vue entre deux démarrages ratés
+        await this.onCrash(serverId, now, 'plante au démarrage', now - 15 * 60_000);
       }
     }
     w.running = running;
@@ -217,7 +287,10 @@ export class MonitoringService {
       tps: round(x.tps),
       mspt: round(x.mspt, 2),
     }));
-    const events = this.db.prepare('SELECT t, kind, detail FROM server_events WHERE server_id = ? AND t >= ? ORDER BY t').all(serverId, from) as unknown as ServerEvent[];
+    const rawEvents = this.db.prepare('SELECT id, t, kind, detail FROM server_events WHERE server_id = ? AND t >= ? ORDER BY t').all(serverId, from) as unknown as (ServerEvent & { id: number })[];
+    const crashRows = this.db.prepare('SELECT * FROM crash_reports WHERE server_id = ? AND event_id IS NOT NULL AND t >= ?').all(serverId, from) as unknown as CrashRow[];
+    const byEvent = new Map(crashRows.map((r) => [r.event_id!, fromCrashRow(r)]));
+    const events: ServerEvent[] = rawEvents.map(({ id, ...e }) => ({ ...e, crash: e.kind === 'crash' ? (byEvent.get(id) ?? null) : undefined }));
     return { range, points, events, interval: bucket / 1000 };
   }
 

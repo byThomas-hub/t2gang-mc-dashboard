@@ -8,7 +8,7 @@ import type { Actor } from '../lib/servers.js';
 const SID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$/;
 const actorOf = (req: FastifyRequest): Actor => ({ userId: req.user!.id, username: req.user!.username, ip: req.ip });
 
-async function handle<T>(reply: FastifyReply, fn: () => Promise<T> | T) {
+async function handle(reply: FastifyReply, fn: () => unknown) {
   try {
     return await fn();
   } catch (err) {
@@ -26,6 +26,21 @@ export function registerMonitoringRoutes(app: FastifyInstance, monitoring: Monit
       const id = (req.params as { id: string }).id;
       if (!SID.test(id)) return reply.code(400).send({ error: 'bad_request', message: 'Serveur invalide.' });
       return monitoring.metrics(id, Range.parse(req.query).range);
+    }),
+  );
+
+  app.get('/api/servers/:id/crashes', { config: { access: { kind: 'permission', permission: 'logs.read' } } }, (req, reply) =>
+    handle(reply, () => {
+      const id = (req.params as { id: string }).id;
+      if (!SID.test(id)) return reply.code(400).send({ error: 'bad_request', message: 'Serveur invalide.' });
+      return { crashes: monitoring.crashes(id) };
+    }),
+  );
+  app.post('/api/servers/:id/crashes/analyze', { config: { access: { kind: 'permission', permission: 'logs.read' }, rateLimit: { max: 6, timeWindow: '1 minute' } } }, (req, reply) =>
+    handle(reply, () => {
+      const id = (req.params as { id: string }).id;
+      if (!SID.test(id)) return reply.code(400).send({ error: 'bad_request', message: 'Serveur invalide.' });
+      return monitoring.analyze(id);
     }),
   );
 

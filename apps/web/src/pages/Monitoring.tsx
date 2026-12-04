@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BellRing, Cpu, Gauge, MemoryStick, Send, Users, Zap } from 'lucide-react';
+import { BellRing, Cpu, Gauge, MemoryStick, Send, Stethoscope, Users, Zap } from 'lucide-react';
 import {
   METRIC_RANGE_LABELS,
   METRIC_RANGE_MS,
@@ -7,6 +7,7 @@ import {
   NOTIFY_EVENT_INFO,
   NOTIFY_EVENTS,
   type MetricRange,
+  type CrashAnalysis,
   type MetricsResponse,
   type NotifyEvent,
   type NotifySettings,
@@ -18,6 +19,7 @@ import { useServer } from '../lib/server';
 import { useToast } from '../lib/toast';
 import { LineChart } from '../components/LineChart';
 import { ServerGate } from './Dashboard';
+import { CrashDetails } from '../components/CrashCard';
 
 const errMsg = (err: unknown) => (err instanceof ApiRequestError ? err.message : 'Erreur inattendue.');
 const dateTimeFmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
@@ -154,22 +156,64 @@ function Monitoring({ serverId }: { serverId: string }) {
         </div>
       )}
 
-      {data && data.events.length > 0 && (
+      {data && (
         <section className="card">
-          <h2>
-            <Gauge size={15} /> Démarrages, arrêts, plantages
-          </h2>
+          <div className="market-toolbar">
+            <h2 className="card-title" style={{ margin: 0 }}>
+              <Gauge size={15} /> Démarrages, arrêts, plantages
+            </h2>
+            <DiagnoseButton serverId={serverId} />
+          </div>
+          {data.events.length === 0 && <p className="muted small">Rien sur cette période.</p>}
           <ul className="event-list">
             {[...data.events].reverse().map((e) => (
               <li key={`${e.t}-${e.kind}`} className={`event ${e.kind}`}>
-                <span className="event-dot" />
-                <strong>{EVENT_LABEL[e.kind]}</strong>
-                {e.detail && <span className="muted small">{e.detail}</span>}
-                <span className="muted small grow-left">{dateTimeFmt.format(e.t)}</span>
+                <div className="event-line">
+                  <span className="event-dot" />
+                  <strong>{EVENT_LABEL[e.kind]}</strong>
+                  {e.crash ? <span className="small">{e.crash.title}</span> : e.detail && <span className="muted small">{e.detail}</span>}
+                  <span className="muted small grow-left">{dateTimeFmt.format(e.t)}</span>
+                </div>
+                {e.crash && <CrashDetails crash={e.crash} />}
               </li>
             ))}
           </ul>
         </section>
+      )}
+    </>
+  );
+}
+
+/** Analyse les logs maintenant (serveur qui refuse de démarrer, comportement bizarre…). */
+function DiagnoseButton({ serverId }: { serverId: string }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<CrashAnalysis | null>(null);
+  return (
+    <>
+      <button
+        className="btn btn-sm btn-ghost"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            setResult(await api<CrashAnalysis>(`/api/servers/${serverId}/crashes/analyze`, { method: 'POST' }));
+          } catch (err) {
+            toast('error', errMsg(err));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <Stethoscope size={14} /> {busy ? 'Analyse…' : 'Diagnostiquer maintenant'}
+      </button>
+      {result && (
+        <div className="callout callout-info diagnose-result">
+          <Stethoscope size={18} />
+          <div className="grow">
+            {result.cause === 'unknown' && result.title === 'Cause non reconnue' ? <p>Rien d’anormal reconnu dans les derniers logs.</p> : <CrashDetails crash={result} open />}
+          </div>
+        </div>
       )}
     </>
   );

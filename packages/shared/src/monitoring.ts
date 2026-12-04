@@ -19,6 +19,8 @@ export interface ServerEvent {
   t: number;
   kind: 'start' | 'stop' | 'crash';
   detail: string | null;
+  /** Pour un plantage : le diagnostic (s'il a pu être fait) */
+  crash?: CrashAnalysis | null;
 }
 
 export interface MetricsResponse {
@@ -116,4 +118,18 @@ export const DISCORD_WEBHOOK_RE = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app
 export function tpsFromMspt(mspt: number): number {
   if (!(mspt > 0)) return 20;
   return Math.min(20, Math.round((1000 / mspt) * 10) / 10);
+}
+
+/** Diagnostic d'un plantage (causes connues reconnues dans les logs / crash-reports). */
+export interface CrashAnalysis {
+  id: number;
+  t: number;
+  cause: string; // identifiant (out-of-memory, java-version…) ou « unknown »
+  title: string;
+  explanation: string;
+  fix: string;
+  /** Lignes qui ont permis de reconnaître la cause */
+  evidence: string | null;
+  causedBy: string | null;
+  source: string;
 }
