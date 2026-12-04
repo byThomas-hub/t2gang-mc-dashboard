@@ -16,6 +16,9 @@ import { useServer } from '../lib/server';
 import { useToast } from '../lib/toast';
 import { uploadFiles } from '../lib/upload';
 import { CountdownSettings } from '../components/CountdownSettings';
+import { JAVA_TAGS, javaFor, type JavaTag } from '@mcd/shared';
+import { getConfig, patchConfig, type ConfigResponse } from '../lib/config';
+import { specLabel } from './Versions';
 import { MotdEditor } from '../components/Motd';
 import { ServerGate } from './Dashboard';
 
@@ -374,19 +377,6 @@ function Hosting({ base, data, onChanged }: { base: string; data: SettingsRespon
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const h = data.hosting;
-  const rows = useMemo(
-    () => [
-      ['Type de serveur', h.type],
-      ['Version demandée', h.version],
-      ['Image Docker', h.image],
-      ['Java', h.javaVersion ?? '—'],
-      ['Mémoire (JVM)', h.memory ?? '—'],
-      ['Flags Aikar', h.aikarFlags ? 'activés' : 'désactivés'],
-      ['Options JVM', h.jvmFlags ?? '—'],
-    ],
-    [h],
-  );
 
   const uploadIcon = async (file: File) => {
     setBusy(true);
@@ -432,24 +422,123 @@ function Hosting({ base, data, onChanged }: { base: string; data: SettingsRespon
         </div>
       )}
 
-      <div className="subsection">
-        <h2>Moteur du serveur</h2>
-        <dl className="kv">
-          {rows.map(([k, v]) => (
-            <span key={k} style={{ display: 'contents' }}>
-              <dt>{k}</dt>
-              <dd className="mono">{v}</dd>
-            </span>
-          ))}
-        </dl>
-        <div className="callout callout-info">
-          <Lock size={16} />
-          <p>
-            Java, la mémoire, les flags JVM (dont Aikar en un clic), le fichier de démarrage et le mode BungeeCord se règlent en recréant le
-            conteneur. Ils arrivent avec l’étape 6 (versions), qui ajoute la brique sécurisée pour ça.
-          </p>
+      <EngineSettings />
+    </>
+  );
+}
+
+/** Mémoire, Java, flags JVM : appliqués par l'agent (le serveur redémarre). */
+function EngineSettings() {
+  const { serverId, refreshStatus } = useServer();
+  const { can } = useAuth();
+  const toast = useToast();
+  const [cfg, setCfg] = useState<ConfigResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [memory, setMemory] = useState('2G');
+  const [javaTag, setJavaTag] = useState<JavaTag>('latest');
+  const [aikar, setAikar] = useState(false);
+  const [xx, setXx] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    if (!serverId) return;
+    getConfig(serverId)
+      .then((c) => {
+        setCfg(c);
+        setMemory(c.spec.memory);
+        setJavaTag(c.spec.javaTag);
+        setAikar(c.spec.aikarFlags);
+        setXx(c.spec.jvmXXOpts.join('\n'));
+      })
+      .catch((err) => setError(errMsg(err)));
+  }, [serverId]);
+  useEffect(load, [load]);
+
+  if (!can('versions.manage')) return null;
+  if (error) return <div className="callout callout-warn"><Lock size={16} /><p>{error}</p></div>;
+  if (!cfg || !serverId) return <div className="skeleton" style={{ height: 160 }} />;
+
+  const spec = cfg.spec;
+  const xxList = xx.split('\n').map((l) => l.trim()).filter(Boolean);
+  const dirty = memory !== spec.memory || javaTag !== spec.javaTag || aikar !== spec.aikarFlags || xxList.join(' ') !== spec.jvmXXOpts.join(' ');
+  const recommended = javaFor(spec.version);
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      await patchConfig(serverId, { memory, javaTag, aikarFlags: aikar, jvmXXOpts: xxList }, async () => false);
+      toast('success', 'Appliqué : le serveur redémarre avec les nouveaux réglages.');
+      load();
+      void refreshStatus();
+    } catch (err) {
+      toast('error', errMsg(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="subsection">
+      <h2>Moteur du serveur</h2>
+      <p className="muted small">
+        {specLabel(spec)} · image <code>itzg/minecraft-server:{spec.javaTag}</code>. Pour changer de type ou de version : page Versions.
+      </p>
+      <div className="fields">
+        <div className="field">
+          <div className="field-label">
+            <label>Mémoire allouée</label>
+            <p className="muted small">Laisse 1 à 2 Go au système et au dashboard. Modpack : 6 à 8 Go conseillés.</p>
+          </div>
+          <div className="field-input">
+            <select value={memory} onChange={(e) => setMemory(e.target.value)}>
+              {[...new Set(['1G', '2G', '3G', '4G', '5G', '6G', '8G', '10G', '12G', '16G', spec.memory])].map((m) => (
+                <option key={m} value={m}>{m.replace('G', ' Go').replace('M', ' Mo')}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="field">
+          <div className="field-label">
+            <label>Version de Java</label>
+            <p className="muted small">Recommandée pour {spec.version} : {recommended === 'latest' ? 'Java 25' : `Java ${recommended.replace('java', '')}`}.</p>
+          </div>
+          <div className="field-input">
+            <select value={javaTag} onChange={(e) => setJavaTag(e.target.value as JavaTag)}>
+              {JAVA_TAGS.map((t) => (
+                <option key={t} value={t}>{t === 'latest' ? 'Java 25 (latest)' : `Java ${t.replace('java', '')}`}{t === recommended ? ' — recommandé' : ''}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="field">
+          <div className="field-label">
+            <label>Flags d’Aikar</label>
+            <p className="muted small">Réglages du ramasse-miettes Java éprouvés pour Minecraft : moins de saccades.</p>
+          </div>
+          <div className="field-input">
+            <button type="button" role="switch" aria-checked={aikar} className={`switch ${aikar ? 'on' : ''}`} onClick={() => setAikar(!aikar)}>
+              <span />
+            </button>
+          </div>
+        </div>
+        <div className="field field-wide">
+          <div className="field-label">
+            <label>Options JVM supplémentaires</label>
+            <p className="muted small">Une option <code>-XX:</code> par ligne (pour les experts). Les autres options sont refusées par sécurité.</p>
+          </div>
+          <textarea className="motd-input mono" rows={3} value={xx} onChange={(e) => setXx(e.target.value)} placeholder="-XX:+UseZGC" />
         </div>
       </div>
-    </>
+      {dirty && (
+        <div className="row-actions">
+          <button className="btn btn-primary btn-sm" onClick={() => void save()} disabled={busy}>
+            {busy ? 'Application…' : 'Appliquer (redémarre le serveur)'}
+          </button>
+        </div>
+      )}
+      <p className="muted small">
+        Le mode BungeeCord et le fichier de démarrage personnalisé arrivent avec le multi-serveurs (étape 9), qui ajoute les proxys.
+      </p>
+    </div>
   );
 }

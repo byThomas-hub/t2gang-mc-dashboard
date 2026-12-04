@@ -1,6 +1,6 @@
 # Sécurité : ce qui est en place
 
-Mis à jour à chaque étape (état après l'étape 5).
+Mis à jour à chaque étape (état après l'étape 6).
 
 ## Authentification
 - Mots de passe hachés en **argon2id** (m=19 Mio, t=2), 12 caractères minimum.
@@ -90,6 +90,26 @@ Mis à jour à chaque étape (état après l'étape 5).
 - Copie externe (B2, S3/R2, SFTP) avec les identifiants dans `.env` uniquement ; vérification d'intégrité
   chaque semaine.
 - Tâches planifiées et calendrier réservés à l'admin ; commandes validées comme dans la console.
+
+## Versions, modpacks et agent (étape 6)
+- Changer de version, de type, de modpack, de mémoire ou de Java oblige à **recréer** le conteneur
+  Minecraft. Ce droit-là équivaut à un accès root à la machine : il n'est donc **pas** donné au dashboard.
+- **Écart assumé par rapport au cahier des charges** (« Docker passe par docker-socket-proxy ») : une
+  petite pièce séparée, `mcd-agent`, a le vrai socket Docker. Elle est volontairement minuscule et bornée :
+  - joignable seulement sur un réseau Docker interne (`agent-net`, sans Internet), avec un jeton secret
+    (`secrets/agent_token.txt`, comparaison en temps constant) ;
+  - n'accepte qu'une **configuration typée** (type dans une liste, version au format strict, mémoire ≤ 32G,
+    Java dans une liste, options JVM `-XX` seulement, ports ≥ 1024…), validée par elle-même, jamais
+    de texte libre (env, YAML, commande) ; le fichier Compose est généré en JSON (impossible à « casser ») ;
+  - ne recrée que les services `mc-<id>`, toujours avec `--no-deps` : jamais le dashboard, Caddy, le
+    proxy ni elle-même ; en cas d'échec, l'ancienne configuration est remise ;
+  - conteneur en lecture seule, projet monté en lecture seule sauf `deploy/generated/`.
+- La configuration vit dans `deploy/generated/servers.yml`, chargé par Compose via `COMPOSE_FILE` : un
+  `docker compose up` manuel ne défait jamais un changement de version.
+- Version de Minecraft toujours explicite (pas `LATEST`) : pas de mise à jour surprise au redémarrage.
+- **Sauvegarde obligatoire** avant tout changement qui touche au monde ; si elle échoue, rien ne change.
+  Retour à une version plus ancienne : confirmation explicite.
+- Clé CurseForge : fichier secret, lue côté serveur seulement, jamais envoyée au navigateur.
 
 ## Infrastructure
 - Docker est accessible **uniquement** via `docker-socket-proxy`, sur un réseau interne sans Internet.

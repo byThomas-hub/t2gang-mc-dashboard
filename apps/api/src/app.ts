@@ -25,6 +25,9 @@ import { BackupService } from './lib/backups.js';
 import { createResticRunner, type ResticRunner } from './lib/restic.js';
 import { Scheduler } from './lib/scheduler.js';
 import { registerBackupRoutes } from './routes/backups.js';
+import { createAgentClient, type AgentClient } from './lib/agent.js';
+import { ServerConfigService } from './lib/server-config.js';
+import { registerConfigRoutes } from './routes/config.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerServerRoutes } from './routes/servers.js';
 
@@ -38,9 +41,11 @@ export interface AppDeps {
   restic?: ResticRunner | null;
   /** false dans les tests : pas de tâches qui tournent toutes seules. */
   startScheduler?: boolean;
+  /** Remplaçable dans les tests ; par défaut l'agent configuré par AGENT_URL. */
+  agent?: AgentClient | null;
 }
 
-export async function buildApp({ config, db, docker, rconFactory, restic, startScheduler = true }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, db, docker, rconFactory, restic, startScheduler = true, agent }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     // Seul le reverse proxy déclaré peut fournir l'IP du client (X-Forwarded-For).
     trustProxy: config.trustProxy === false ? false : config.trustProxy,
@@ -110,6 +115,9 @@ export async function buildApp({ config, db, docker, rconFactory, restic, startS
   const backups = new BackupService(db, runner, files, servers, config.serversDir, config.externalRepository, app.log);
   const scheduler = new Scheduler(db, docker, servers, backups, app.log);
   registerBackupRoutes(app, backups, scheduler);
+
+  const agentClient = agent !== undefined ? agent : config.agent ? createAgentClient(config.agent.url, readSecretFile(config.agent.tokenFile)) : null;
+  registerConfigRoutes(app, new ServerConfigService(db, agentClient, backups), config.curseforgeKeyFile);
   if (startScheduler && config.env !== 'test') {
     app.addHook('onReady', async () => void scheduler.start());
   }

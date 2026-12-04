@@ -26,3 +26,6 @@ data/
 
 # Script de test local
 apps/api/e2e-local.mjs
+
+# Configuration des serveurs générée par l'agent
+deploy/generated/

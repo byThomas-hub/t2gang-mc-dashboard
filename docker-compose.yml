@@ -54,9 +54,14 @@ services:
       AWS_SECRET_ACCESS_KEY: ${EXTERNAL_S3_SECRET_ACCESS_KEY:-}
       B2_ACCOUNT_ID: ${EXTERNAL_B2_ACCOUNT_ID:-}
       B2_ACCOUNT_KEY: ${EXTERNAL_B2_ACCOUNT_KEY:-}
+      AGENT_URL: http://agent:8080
+      AGENT_TOKEN_FILE: /run/secrets/agent_token
+      CURSEFORGE_API_KEY_FILE: /run/secrets/curseforge_api_key
     secrets:
       - rcon_password
       - restic_password
+      - agent_token
+      - curseforge_api_key
     volumes:
       - dashboard-data:/var/lib/mcd
       - ${BACKUPS_DIR:-./data/backups}:/backups
@@ -66,9 +71,11 @@ services:
     networks:
       - edge
       - docker-api
+      - agent-net
       - game
     depends_on:
       - socket-proxy
+      - agent
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -101,40 +108,36 @@ services:
       - servers:/srv/servers
     network_mode: none
 
-  # Serveur Minecraft principal. Un conteneur par serveur, repéré par ses labels.
-  mc-main:
-    image: itzg/minecraft-server:latest # Java 25, requis par Minecraft 26.x
+  # Les serveurs Minecraft (mc-main, …) ne sont PAS ici : ils sont décrits dans
+  # deploy/generated/servers.yml, généré par l'agent et chargé grâce à COMPOSE_FILE
+  # dans .env. Ainsi, un `docker compose up` ne défait jamais un changement de version.
+
+  # Agent : la seule pièce qui a le vrai socket Docker. Il ne sait que (re)créer les
+  # services mc-* à partir d'une configuration typée et validée (voir docs/SECURITE.md).
+  agent:
+    build:
+      context: .
+      dockerfile: deploy/agent.Dockerfile
+    image: mc-dashboard-agent:local
     restart: unless-stopped
-    tty: true
-    stdin_open: true
-    ports:
-      - "${MC_PORT:-25565}:25565"
     environment:
-      EULA: "TRUE"
-      TZ: ${TZ:-Europe/Paris}
-      TYPE: ${MC_TYPE:-VANILLA}
-      VERSION: ${MC_VERSION:-LATEST}
-      MEMORY: ${MC_MEMORY:-2G}
-      ENABLE_RCON: "true"
-      RCON_PASSWORD_FILE: /run/secrets/rcon_password
+      HOST_PROJECT_DIR: ${PWD}
+      AGENT_TOKEN_FILE: /run/secrets/agent_token
     secrets:
-      - rcon_password
+      - agent_token
     volumes:
-      # Le sous-dossier « main » du volume des serveurs
-      - type: volume
-        source: servers
-        target: /data
-        volume:
-          subpath: main
-    labels:
-      mcd.managed: "true"
-      mcd.server-id: main
-      mcd.server-name: "Serveur principal"
-    depends_on:
-      servers-init:
-        condition: service_completed_successfully
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Le projet au MÊME chemin que sur la machine : les chemins relatifs de Compose
+      # (secrets, Caddyfile) restent identiques. Lecture seule, sauf le dossier généré.
+      - ${PWD}:${PWD}:ro
+      - ${PWD}/deploy/generated:${PWD}/deploy/generated
     networks:
-      - game
+      - agent-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
 
 networks:
   edge:
@@ -146,6 +149,9 @@ networks:
           ip_range: 172.30.0.128/25
   # Réseau sans accès Internet : seul le dashboard parle au socket-proxy.
   docker-api:
+    internal: true
+  # Réseau sans accès Internet : seul le dashboard parle à l'agent.
+  agent-net:
     internal: true
   game: {}
 
@@ -163,3 +169,9 @@ secrets:
   # garde-en une copie dans ton gestionnaire de mots de passe.
   restic_password:
     file: ./secrets/restic_password.txt
+  # Jeton partagé entre le dashboard et l'agent
+  agent_token:
+    file: ./secrets/agent_token.txt
+  # Clé API CurseForge (facultative, laisse le fichier vide si tu n'en as pas)
+  curseforge_api_key:
+    file: ./secrets/curseforge_api_key.txt

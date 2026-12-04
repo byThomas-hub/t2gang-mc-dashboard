@@ -18,6 +18,9 @@ const EnvSchema = z.object({
   RESTIC_REPOSITORY: z.string().optional(),
   RESTIC_PASSWORD_FILE: z.string().optional(),
   EXTERNAL_RESTIC_REPOSITORY: z.string().optional(),
+  AGENT_URL: z.url().optional(),
+  AGENT_TOKEN_FILE: z.string().optional(),
+  CURSEFORGE_API_KEY_FILE: z.string().optional(),
   UPLOAD_MAX_MB: z.coerce.number().int().min(1).max(10240).default(512),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
@@ -38,6 +41,8 @@ export type Config = {
   uploadMaxBytes: number;
   restic: { repository: string; passwordFile: string } | null;
   externalRepository: string | null;
+  agent: { url: string; tokenFile: string } | null;
+  curseforgeKeyFile?: string;
   logLevel: string;
 };
 
@@ -68,6 +73,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     uploadMaxBytes: e.UPLOAD_MAX_MB * 1024 * 1024,
     restic: e.RESTIC_REPOSITORY && e.RESTIC_PASSWORD_FILE ? { repository: e.RESTIC_REPOSITORY, passwordFile: e.RESTIC_PASSWORD_FILE } : null,
     externalRepository: e.EXTERNAL_RESTIC_REPOSITORY || null,
+    agent: e.AGENT_URL && e.AGENT_TOKEN_FILE ? { url: e.AGENT_URL, tokenFile: e.AGENT_TOKEN_FILE } : null,
+    curseforgeKeyFile: e.CURSEFORGE_API_KEY_FILE,
     logLevel: e.LOG_LEVEL,
   };
 }

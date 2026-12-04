@@ -150,6 +150,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   totp_reset: '2FA réinitialisée',
   passkey_added: 'Clé d’accès ajoutée',
   passkey_removed: 'Clé d’accès supprimée',
+  server_config_updated: 'Configuration du serveur changée',
   backup_created: 'Sauvegarde créée',
   backup_failed: 'Sauvegarde ratée',
   backup_deleted: 'Sauvegarde supprimée',
