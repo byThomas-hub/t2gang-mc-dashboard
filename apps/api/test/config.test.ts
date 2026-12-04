@@ -59,7 +59,10 @@ function fakeRestic() {
         snaps.push({ id, short_id: id.slice(0, 8), time: new Date().toISOString(), tags: ['server:main', 'kind:pre-change'], paths: ['/x'], summary: { total_files_processed: 3 } });
         return `{"message_type":"summary","snapshot_id":"${id.slice(0, 8)}"}`;
       }
-      if (args[0] === 'snapshots') return JSON.stringify(snaps);
+      if (args[0] === 'snapshots') {
+        const want = args.find((a) => /^[0-9a-c]{8}$/.test(a));
+        return JSON.stringify(want ? snaps.filter((x) => (x as { id: string }).id.startsWith(want)) : snaps);
+      }
       return '';
     },
     stream: () => Readable.from([]),
@@ -134,6 +137,17 @@ describe('changer de version / de type', () => {
     expect(res.json().message).toMatch(/Retour en arrière/);
     expect(agent.applied).toEqual([]);
     expect((await call('PATCH', '/api/servers/main/config', { changes: { version: '1.21.11', javaTag: 'java21' }, confirmDowngrade: true })).statusCode).toBe(200);
+  });
+
+  it('quitter Paper pour Vanilla : confirmation obligatoire (le monde n’est plus lisible)', async () => {
+    const call = await as('admin');
+    expect((await call('PATCH', '/api/servers/main/config', { changes: { type: 'PAPER' } })).statusCode).toBe(200);
+    const back = await call('PATCH', '/api/servers/main/config', { changes: { type: 'VANILLA' } });
+    expect(back.statusCode).toBe(409);
+    expect(back.json().message).toMatch(/Retour en arrière \(PAPER → VANILLA\).*restaure plutôt/);
+    expect(agent.applied.map((s) => s.type)).toEqual(['PAPER']);
+    // Paper → Purpur reste possible sans confirmation
+    expect((await call('PATCH', '/api/servers/main/config', { changes: { type: 'PURPUR' } })).statusCode).toBe(200);
   });
 
   it('mémoire / Java / Aikar : pas de sauvegarde (le monde n’est pas touché)', async () => {

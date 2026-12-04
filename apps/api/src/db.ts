@@ -144,6 +144,40 @@ const MIGRATIONS: string[] = [
     value  TEXT NOT NULL
   );
   `,
+  // 8 : marketplace (contenu suivi + historique pour pouvoir annuler)
+  `
+  CREATE TABLE content_items (
+    server_id     TEXT NOT NULL,
+    kind          TEXT NOT NULL,
+    file_name     TEXT NOT NULL,
+    platform      TEXT NOT NULL,
+    project_id    TEXT NOT NULL,
+    version_id    TEXT NOT NULL,
+    title         TEXT NOT NULL,
+    slug          TEXT NOT NULL,
+    icon          TEXT,
+    version_name  TEXT NOT NULL,
+    url           TEXT NOT NULL,
+    sha1          TEXT,
+    installed_at  TEXT NOT NULL,
+    PRIMARY KEY (server_id, kind, file_name)
+  );
+  CREATE TABLE content_history (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    server_id   TEXT NOT NULL,
+    at          TEXT NOT NULL,
+    by          TEXT NOT NULL,
+    action      TEXT NOT NULL,
+    kind        TEXT NOT NULL,
+    summary     TEXT NOT NULL,
+    added       TEXT NOT NULL,
+    removed     TEXT NOT NULL,
+    tracking    TEXT NOT NULL,
+    backup      TEXT,
+    rolled_back INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX content_history_server ON content_history (server_id, id);
+  `,
 ];
 
 export function openDb(dataDir: string, filename = 'dashboard.db'): Db {

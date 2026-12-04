@@ -16,6 +16,7 @@ import { BackupsPage } from './pages/Backups';
 import { SchedulesPage } from './pages/Schedules';
 import { VersionsPage } from './pages/Versions';
 import { ModpacksPage } from './pages/Modpacks';
+import { MarketplacePage } from './pages/Marketplace';
 import { Login } from './pages/Login';
 import { NotFound, Placeholder } from './pages/Placeholder';
 import { TotpSetup, TotpVerify } from './pages/Totp';
@@ -32,6 +33,7 @@ const BUILT: Record<string, React.ReactNode> = {
   '/taches': <SchedulesPage />,
   '/versions': <VersionsPage />,
   '/modpacks': <ModpacksPage />,
+  '/marketplace': <MarketplacePage />,
 };
 
 export function App() {

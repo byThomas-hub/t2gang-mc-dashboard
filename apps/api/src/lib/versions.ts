@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { ServerType } from '@mcd/shared';
 
 export const USER_AGENT = 'T2GANG-MC-Dashboard/1.0 (tableau de bord auto-hébergé)';
@@ -244,3 +245,15 @@ export async function curseforgeFiles(key: string, modId: number): Promise<Modpa
     channel: f.releaseType === 1 ? 'release' : f.releaseType === 2 ? 'beta' : 'alpha',
   }));
 }
+
+/** Clé CurseForge relue à chaque usage (ajoutée plus tard sans redémarrer). */
+export function curseforgeKey(file: string | undefined): string | null {
+  if (!file) return null;
+  try {
+    const k = readFileSync(file, 'utf8').trim();
+    return k.length > 10 ? k : null;
+  } catch {
+    return null;
+  }
+}
+

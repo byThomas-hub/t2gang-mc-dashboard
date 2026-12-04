@@ -36,10 +36,12 @@ export async function assertPublicHttpsUrl(raw: string): Promise<URL> {
 }
 
 /** Télécharge une URL publique (https, redirections revérifiées) avec une taille maximale. */
-export async function fetchPublic(raw: string, maxBytes: number, onChunk: (chunk: Uint8Array) => void) {
+export async function fetchPublic(raw: string, maxBytes: number, onChunk: (chunk: Uint8Array) => void, opts: { allowHosts?: string[] } = {}) {
   let current = raw;
   for (let hop = 0; hop < 4; hop++) {
     const url = await assertPublicHttpsUrl(current);
+    // Liste blanche (marketplace) : chaque redirection doit rester chez un hébergeur connu
+    if (opts.allowHosts && !opts.allowHosts.includes(url.hostname)) throw new Error(`Téléchargement refusé : ${url.hostname} n’est pas un hébergeur autorisé.`);
     const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(90_000), headers: { 'user-agent': 'T2GANG-MC-Dashboard/1.0' } });
     if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
       current = new URL(res.headers.get('location')!, url).toString();

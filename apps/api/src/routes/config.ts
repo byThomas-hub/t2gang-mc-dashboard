@@ -1,9 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { SERVER_TYPES, type ServerType } from '@mcd/shared';
 import { ConfigError, type ServerConfigService } from '../lib/server-config.js';
-import { curseforgeFiles, modrinthVersions, searchCurseforge, searchModrinth, versionsFor } from '../lib/versions.js';
+import { curseforgeFiles, curseforgeKey, modrinthVersions, searchCurseforge, searchModrinth, versionsFor } from '../lib/versions.js';
 import type { Actor } from '../lib/servers.js';
 
 const access = { kind: 'permission', permission: 'versions.manage' } as const;
@@ -18,17 +17,6 @@ async function handle<T>(reply: FastifyReply, fn: () => Promise<T>) {
     if (err instanceof z.ZodError) return reply.code(400).send({ error: 'bad_request', message: 'Requête invalide.' });
     // Erreur d'un service en amont (Mojang, Modrinth…) : message lisible
     return reply.code(502).send({ error: 'upstream', message: `Service externe indisponible : ${(err as Error).message}` });
-  }
-}
-
-/** Clé CurseForge relue à chaque usage (ajoutée plus tard sans redémarrer). */
-function curseforgeKey(file: string | undefined): string | null {
-  if (!file) return null;
-  try {
-    const k = readFileSync(file, 'utf8').trim();
-    return k.length > 10 ? k : null;
-  } catch {
-    return null;
   }
 }
 

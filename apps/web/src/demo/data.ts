@@ -263,3 +263,106 @@ export const fileContent: Record<string, string> = {
   'banned-players.json': JSON.stringify([{ name: 'Griefer404', reason: 'TNT au spawn', source: 'ThomAzz' }], null, 2),
   'server.properties': '#Minecraft server properties (démo)\ndifficulty=hard\nhardcore=true\nmax-players=20\nmotd=\\u00a76\\u00a7lT2GANG\nview-distance=12\nwhite-list=true\n',
 };
+
+// ── Marketplace (étape 7) ─────────────────────────────────────────────
+const ago = (days: number) => new Date(Date.now() - days * 864e5).toISOString();
+const mrIcon = (id: string) => `https://cdn.modrinth.com/data/${id}/icon.png`;
+export const marketProfile = {
+  serverType: 'PAPER',
+  mcVersion: '26.3',
+  targets: [
+    { kind: 'plugin', loaders: ['paper', 'spigot', 'bukkit'], dir: 'plugins' },
+    { kind: 'datapack', loaders: ['datapack'], dir: 'world/datapacks' },
+  ],
+  curseforge: false,
+  backups: true,
+  running: true,
+  modpack: false,
+};
+const src = (projectId: string, title: string, slug: string, versionName: string) => ({
+  platform: 'modrinth',
+  projectId,
+  versionId: `v-${slug}`,
+  title,
+  slug,
+  icon: null,
+  versionName,
+  url: `https://modrinth.com/plugin/${slug}`,
+});
+export const marketInstalled = {
+  profile: marketProfile,
+  checked: true,
+  items: [
+    { kind: 'plugin', fileName: 'EssentialsX-2.21.2.jar', enabled: true, size: 1_480_000, mtime: ago(12), source: src('hXiIvTyT', 'EssentialsX', 'essentialsx', '2.21.2'), update: null },
+    { kind: 'plugin', fileName: 'LuckPerms-Bukkit-5.5.17.jar', enabled: true, size: 2_300_000, mtime: ago(20), source: src('Vebnzrzj', 'LuckPerms', 'luckperms', '5.5.17'), update: { versionId: 'lp-new', versionName: '5.5.20' } },
+    { kind: 'plugin', fileName: 'multiverse-core-5.8.2.jar', enabled: true, size: 4_631_727, mtime: ago(3), source: src('3wmN97b8', 'Multiverse-Core', 'multiverse-core', '5.8.2'), update: null },
+    { kind: 'plugin', fileName: 'Chunky-Bukkit-1.4.40.jar', enabled: false, size: 420_000, mtime: ago(30), source: src('fALzjamp', 'Chunky', 'chunky', '1.4.40'), update: null },
+    { kind: 'plugin', fileName: 'vieux-plugin-maison.jar', enabled: true, size: 52_000, mtime: ago(60), source: null, update: null },
+    { kind: 'datapack', fileName: 'veinminer-1.3.6.zip', enabled: true, size: 38_000, mtime: ago(2), source: { ...src('veinmine', 'VeinMiner', 'veinminer', '1.3.6'), url: 'https://modrinth.com/datapack/veinminer' }, update: null },
+  ],
+};
+export const marketHits = (kind: string) => ({
+  available: true,
+  total: 4,
+  hits: (kind === 'datapack'
+    ? [
+        ['terralith', 'Terralith', 'Explore près de 100 nouveaux biomes, uniquement avec la génération vanilla.', 'Stardust Labs', 9_800_000],
+        ['veinminer', 'VeinMiner', 'Mine un filon entier en cassant un seul bloc.', 'MiraculixxT', 1_200_000],
+        ['dungeons-and-taverns', 'Dungeons and Taverns', 'De nouvelles structures à explorer.', 'nova_wostra', 5_400_000],
+      ]
+    : [
+        ['luckperms', 'LuckPerms', 'Gestion des permissions et des grades.', 'Luck', 3_100_000],
+        ['essentialsx', 'EssentialsX', 'Les commandes de base : /home, /spawn, /tpa…', 'EssentialsX Team', 2_700_000],
+        ['multiverse-portals', 'Multiverse-Portals', 'Des portails entre plusieurs mondes.', 'Multiverse', 640_000],
+        ['chunky', 'Chunky', 'Prégénère le monde pour éviter le lag.', 'pop4959', 1_900_000],
+      ]
+  ).map(([slug, title, description, author, downloads]) => ({
+    platform: 'modrinth',
+    id: slug,
+    slug,
+    title,
+    description,
+    icon: null,
+    author,
+    downloads,
+    updated: ago(5),
+    url: `https://modrinth.com/${kind}/${slug}`,
+    installed: ['luckperms', 'essentialsx', 'chunky', 'veinminer'].includes(slug as string),
+  })),
+});
+export const marketVersions = (project: string) => ({
+  versions: ['2.4.1', '2.4.0', '2.3.2'].map((n, i) => ({
+    id: `${project}-${n}`,
+    name: n,
+    versionNumber: n,
+    mcVersions: i === 2 ? ['26.1', '26.2'] : ['26.2', '26.3'],
+    loaders: ['paper', 'spigot'],
+    date: ago(4 + i * 20),
+    channel: 'release',
+    fileName: `${project}-${n}.jar`,
+    size: 380_000,
+    downloadable: true,
+    dependencies: [],
+    compatible: i !== 2,
+  })),
+});
+export const marketPlan = (projectId: string, versionId: string | null) => ({
+  kind: 'plugin',
+  items: [
+    { projectId, title: projectId, icon: null, versionId: versionId ?? 'x', versionName: versionId?.split('-').pop() ?? '2.4.1', fileName: `${projectId}.jar`, size: 380_000, reason: 'requested', replaces: null },
+    ...(projectId === 'multiverse-portals'
+      ? [{ projectId: 'multiverse-core', title: 'Multiverse-Core', icon: null, versionId: 'mvc', versionName: '5.8.2', fileName: 'multiverse-core-5.8.2.jar', size: 4_631_727, reason: 'dependency', replaces: null }]
+      : []),
+  ],
+  satisfied: [],
+  warnings: [],
+  backupFirst: false,
+});
+export const marketHistory = {
+  entries: [
+    { id: 4, at: ago(0.1), by: 'thomas', action: 'update', kind: 'plugin', summary: 'Mise à jour de Multiverse-Core 5.8.2', added: ['multiverse-core-5.8.2.jar'], removed: ['multiverse-core-5.8.1.jar'], backup: null, canRollback: true },
+    { id: 3, at: ago(2), by: 'thomas', action: 'install', kind: 'datapack', summary: 'Installation de VeinMiner 1.3.6', added: ['veinminer-1.3.6.zip'], removed: [], backup: '771fd3d1', canRollback: true },
+    { id: 2, at: ago(12), by: 'teo', action: 'install', kind: 'plugin', summary: 'Installation de EssentialsX 2.21.2', added: ['EssentialsX-2.21.2.jar'], removed: [], backup: null, canRollback: false },
+    { id: 1, at: ago(20), by: 'thomas', action: 'install', kind: 'plugin', summary: 'Installation de LuckPerms 5.5.17', added: ['LuckPerms-Bukkit-5.5.17.jar'], removed: [], backup: null, canRollback: false },
+  ],
+};

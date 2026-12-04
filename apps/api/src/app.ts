@@ -28,6 +28,10 @@ import { registerBackupRoutes } from './routes/backups.js';
 import { createAgentClient, type AgentClient } from './lib/agent.js';
 import { ServerConfigService } from './lib/server-config.js';
 import { registerConfigRoutes } from './routes/config.js';
+import { MarketplaceService } from './lib/marketplace.js';
+import { defaultMarketNet, type MarketNet } from './lib/market-sources.js';
+import { curseforgeKey } from './lib/versions.js';
+import { registerMarketplaceRoutes } from './routes/marketplace.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerServerRoutes } from './routes/servers.js';
 
@@ -43,9 +47,11 @@ export interface AppDeps {
   startScheduler?: boolean;
   /** Remplaçable dans les tests ; par défaut l'agent configuré par AGENT_URL. */
   agent?: AgentClient | null;
+  /** Remplaçable dans les tests : accès Modrinth / CurseForge. */
+  marketNet?: MarketNet;
 }
 
-export async function buildApp({ config, db, docker, rconFactory, restic, startScheduler = true, agent }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, db, docker, rconFactory, restic, startScheduler = true, agent, marketNet }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     // Seul le reverse proxy déclaré peut fournir l'IP du client (X-Forwarded-For).
     trustProxy: config.trustProxy === false ? false : config.trustProxy,
@@ -117,7 +123,12 @@ export async function buildApp({ config, db, docker, rconFactory, restic, startS
   registerBackupRoutes(app, backups, scheduler);
 
   const agentClient = agent !== undefined ? agent : config.agent ? createAgentClient(config.agent.url, readSecretFile(config.agent.tokenFile)) : null;
-  registerConfigRoutes(app, new ServerConfigService(db, agentClient, backups), config.curseforgeKeyFile);
+  const serverConfig = new ServerConfigService(db, agentClient, backups);
+  registerConfigRoutes(app, serverConfig, config.curseforgeKeyFile);
+  registerMarketplaceRoutes(
+    app,
+    new MarketplaceService(db, files, servers, backups, agentClient ? serverConfig : null, config.serversDir, marketNet ?? defaultMarketNet, () => curseforgeKey(config.curseforgeKeyFile)),
+  );
   if (startScheduler && config.env !== 'test') {
     app.addHook('onReady', async () => void scheduler.start());
   }

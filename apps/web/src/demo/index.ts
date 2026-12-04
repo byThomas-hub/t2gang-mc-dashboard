@@ -8,11 +8,13 @@ import * as data from './data';
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const blocked = () => json({ error: 'demo', message: 'Mode démo : rien n’est enregistré. Le vrai dashboard fait cette action pour de bon.' }, 403);
 
-function route(method: string, url: URL): Response {
+function route(method: string, url: URL, body?: Record<string, unknown>): Response {
   const p = url.pathname;
   if (method !== 'GET') {
     // La « connexion » et la déconnexion ne font rien en démo
     if (p === '/api/auth/logout') return json({ ok: true });
+    // Le plan d'installation ne modifie rien : on le montre
+    if (p === '/api/servers/main/market/plan') return json(data.marketPlan(String(body?.projectId ?? 'plugin'), (body?.versionId as string) ?? null));
     return blocked();
   }
   if (p === '/api/auth/me') return json(data.me);
@@ -53,6 +55,10 @@ function route(method: string, url: URL): Response {
     }
     if (rest === '/files/size') return json({ bytes: 412 * 1024 ** 2, files: 1840, truncated: false });
     if (rest === '/files/search') return json({ results: [] });
+    if (rest === '/market/installed') return json(data.marketInstalled);
+    if (rest === '/market/search') return json(data.marketHits(url.searchParams.get('kind') ?? 'plugin'));
+    if (rest === '/market/versions') return json(data.marketVersions(url.searchParams.get('project') ?? 'plugin'));
+    if (rest === '/market/history') return json(data.marketHistory);
   }
   if (p.startsWith('/api/')) return json({ error: 'demo', message: 'Non disponible dans la démo.' }, 404);
   return new Response('', { status: 404 });
@@ -63,7 +69,13 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.origin);
   if (url.origin === location.origin && url.pathname.startsWith('/api/')) {
     await new Promise((r) => setTimeout(r, 120 + Math.random() * 180)); // un peu de latence réaliste
-    return route((init?.method ?? 'GET').toUpperCase(), url);
+    let body: Record<string, unknown> | undefined;
+    try {
+      body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : undefined;
+    } catch {
+      body = undefined;
+    }
+    return route((init?.method ?? 'GET').toUpperCase(), url, body);
   }
   return realFetch(input, init);
 };

@@ -14,6 +14,9 @@ export class ConfigError extends Error {
   }
 }
 
+/** Serveurs de la famille Bukkit : ils convertissent le monde à leur format. */
+const BUKKIT_FAMILY: string[] = ['PAPER', 'PURPUR', 'FOLIA', 'SPIGOT', 'ARCLIGHT'];
+
 /** Champs dont le changement touche au monde : sauvegarde obligatoire avant. */
 const WORLD_FIELDS: (keyof ServerSpec)[] = ['type', 'version', 'loaderVersion', 'arclightType', 'modpack'];
 
@@ -43,6 +46,14 @@ export class ServerConfigService {
     return { spec, curseforgeKey };
   }
 
+  /** Nom de la dernière sauvegarde « Avant : … → TYPE » (pour guider le retour en arrière). */
+  private lastPreChange(serverId: string, type: string): string | null {
+    const row = this.db
+      .prepare("SELECT name FROM backups WHERE server_id = ? AND kind = 'pre-change' AND name LIKE ? ORDER BY created_at DESC LIMIT 1")
+      .get(serverId, `%→ ${type} %`) as { name: string } | undefined;
+    return row?.name ?? null;
+  }
+
   async update(serverId: string, changes: Partial<ServerSpec>, actor: Actor, opts: { confirmDowngrade?: boolean } = {}) {
     if (this.busy) throw new ConfigError('Un changement est déjà en cours.', 409);
     this.busy = true;
@@ -64,6 +75,17 @@ export class ServerConfigService {
         throw new ConfigError(`Retour en arrière (${current.version} → ${next.version}) : Minecraft ne garantit pas qu’un monde ouvert en ${current.version} fonctionne en ${next.version}. Confirme pour continuer.`, 409);
       }
 
+      // Paper (et dérivés) réorganise le monde : Vanilla / Fabric / Forge ne savent plus le relire
+      const leavesBukkit = changed.includes('type') && BUKKIT_FAMILY.includes(current.type) && !BUKKIT_FAMILY.includes(next.type);
+      if (leavesBukkit && !opts.confirmDowngrade) {
+        const before = this.lastPreChange(serverId, current.type);
+        throw new ConfigError(
+          `Retour en arrière (${current.type} → ${next.type}) : ${current.type} a réorganisé les fichiers du monde et ${next.type} ne sait plus les relire (le serveur plante au démarrage). ` +
+            `Pour revenir en ${next.type}, restaure plutôt depuis Sauvegardes la sauvegarde${before ? ` « ${before} »` : ' faite avant le passage'} à ${current.type}. Ne confirme que si ce monde ne compte pas.`,
+          409,
+        );
+      }
+
       let backup: string | null = null;
       if (changed.some((k) => WORLD_FIELDS.includes(k))) {
         if (!this.backups.available) throw new ConfigError('Les sauvegardes ne sont pas configurées : changement refusé (une sauvegarde est obligatoire avant).', 409);
@@ -71,7 +93,8 @@ export class ServerConfigService {
         const snap = await this.backups.backup(serverId, { kind: 'pre-change', name: `Avant : ${label}`, actor }).catch((err: Error) => {
           throw new ConfigError(`Sauvegarde avant changement impossible, rien n’a été modifié : ${err.message}`, 500);
         });
-        backup = snap?.shortId ?? null;
+        if (!snap) throw new ConfigError('La sauvegarde avant changement n’a pas pu être retrouvée : rien n’a été modifié.', 500);
+        backup = snap.shortId;
       }
 
       const res = await this.a().apply(next);

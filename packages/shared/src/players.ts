@@ -69,7 +69,7 @@ export interface LogContent {
 }
 
 // ── Historique d'activité ─────────────────────────────────────────────
-export const AUDIT_CATEGORIES = ['auth', 'server', 'console', 'players', 'settings', 'files', 'logs', 'users', 'backups', 'schedules'] as const;
+export const AUDIT_CATEGORIES = ['auth', 'server', 'console', 'players', 'settings', 'files', 'logs', 'users', 'backups', 'schedules', 'marketplace'] as const;
 export type AuditCategoryId = (typeof AUDIT_CATEGORIES)[number];
 
 export const AUDIT_CATEGORY_LABELS: Record<AuditCategoryId, string> = {
@@ -83,6 +83,7 @@ export const AUDIT_CATEGORY_LABELS: Record<AuditCategoryId, string> = {
   users: 'Comptes',
   backups: 'Sauvegardes',
   schedules: 'Tâches',
+  marketplace: 'Marketplace',
 };
 
 export interface AuditEntryView {
@@ -167,4 +168,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   schedule_ran: 'Tâche exécutée',
   schedule_failed: 'Tâche en échec',
   power_window_updated: 'Calendrier de fonctionnement modifié',
+  content_installed: 'Contenu installé',
+  content_updated: 'Contenu mis à jour',
+  content_removed: 'Contenu retiré',
+  content_toggled: 'Contenu activé/désactivé',
+  content_rolled_back: 'Changement annulé',
 };
