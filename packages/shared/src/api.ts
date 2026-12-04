@@ -64,3 +64,17 @@ export interface PasskeyInfo {
   createdAt: string;
   lastUsedAt: string | null;
 }
+
+/** Compte vu par un administrateur (page Utilisateurs). */
+export interface UserAdminView {
+  id: number;
+  username: string;
+  role: import('./permissions.js').Role;
+  totpEnabled: boolean;
+  passkeys: number;
+  createdAt: number;
+  lastSeenAt: number | null;
+  sessions: number;
+  locked: boolean;
+  isMe: boolean;
+}

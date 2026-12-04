@@ -35,6 +35,7 @@ import { registerMarketplaceRoutes } from './routes/marketplace.js';
 import { MonitoringService } from './lib/monitoring.js';
 import { Notifier, type WebhookPoster } from './lib/notify.js';
 import { registerMonitoringRoutes } from './routes/monitoring.js';
+import { registerUserRoutes } from './routes/users.js';
 import { dirname } from 'node:path';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerServerRoutes } from './routes/servers.js';
@@ -116,6 +117,7 @@ export async function buildApp({ config, db, docker, rconFactory, restic, startS
   registerGuard(app, db, config);
   registerAuthRoutes(app, db, config);
   registerPasskeyRoutes(app, db, config);
+  registerUserRoutes(app, db);
   registerServerRoutes(app, db, docker, servers);
 
   const files = new FileService(config.serversDir);

@@ -22,6 +22,7 @@ function route(method: string, url: URL, body?: Record<string, unknown>): Respon
   if (p === '/api/servers') return json(data.servers);
   if (p === '/api/audit') return json(data.audit);
   if (p === '/api/notifications') return json(data.notifications);
+  if (p === '/api/users') return json(data.users);
   if (p === '/api/host') return json(data.host(url.searchParams.get('range') ?? '24h'));
   if (p.startsWith('/api/versions/')) return json(data.versions(p.split('/').pop()!.toUpperCase()));
   if (p === '/api/modpacks/search') return json(data.modpacks);

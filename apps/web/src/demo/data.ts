@@ -445,3 +445,12 @@ export function host(range: string) {
     points: m.points.map((p) => ({ t: p.t, cpu: Math.round((p.cpu! / 4 + 6) * 10) / 10, mem: p.mem! + 1.9 * 1024 ** 3, memTotal: 8 * 1024 ** 3 })),
   };
 }
+
+// ── Utilisateurs (étape 9) ────────────────────────────────────────────
+export const users = {
+  users: [
+    { id: 1, username: 'thomas', role: 'admin', totpEnabled: true, passkeys: 1, createdAt: Date.now() - 20 * 864e5, lastSeenAt: Date.now() - 60e3, sessions: 2, locked: false, isMe: true },
+    { id: 2, username: 'teo', role: 'moderator', totpEnabled: false, passkeys: 1, createdAt: Date.now() - 20 * 864e5, lastSeenAt: Date.now() - 5 * 3600e3, sessions: 1, locked: false, isMe: false },
+    { id: 3, username: 'copain', role: 'viewer', totpEnabled: false, passkeys: 0, createdAt: Date.now() - 3 * 864e5, lastSeenAt: null, sessions: 0, locked: false, isMe: false },
+  ],
+};

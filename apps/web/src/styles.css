@@ -3360,3 +3360,68 @@ select {
 .bar.bad span {
   background: var(--bad);
 }
+
+/* ── Étape 9 : utilisateurs ─────────────────────────────────── */
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.95rem;
+  margin: 0 0 0.6rem;
+}
+.user-row select {
+  width: auto;
+}
+.perm-table {
+  display: grid;
+  font-size: 0.85rem;
+}
+.perm-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 90px);
+  align-items: center;
+  padding: 0.3rem 0;
+  border-top: 1px solid var(--border);
+}
+.perm-row > span:not(:first-child) {
+  text-align: center;
+}
+.perm-head {
+  border-top: 0;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+.perm-row .yes {
+  color: var(--ok);
+  font-weight: 700;
+}
+.perm-row .no {
+  color: var(--text-muted);
+  opacity: 0.5;
+}
+.secret-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+}
+.secret-box code {
+  flex: 1;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  user-select: all;
+}
+@media (max-width: 640px) {
+  .perm-row {
+    grid-template-columns: minmax(0, 1fr) repeat(3, 56px);
+  }
+  .user-row {
+    flex-wrap: wrap;
+  }
+}

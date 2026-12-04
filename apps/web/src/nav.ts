@@ -68,7 +68,7 @@ export const NAV: NavGroup[] = [
   {
     label: 'Administration',
     items: [
-      { path: '/utilisateurs', label: 'Utilisateurs', icon: ShieldCheck, permission: 'users.manage', step: 9 },
+      { path: '/utilisateurs', label: 'Utilisateurs', icon: ShieldCheck, permission: 'users.manage' },
       { path: '/vps', label: 'Ressources du VPS', icon: Activity, permission: 'servers.manage' },
     ],
   },
