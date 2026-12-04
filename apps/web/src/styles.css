@@ -3511,3 +3511,72 @@ select {
 .text-warn {
   color: var(--warn);
 }
+
+/* ── Étape 9 : accès, menu personnalisable ──────────────────── */
+.access-rows {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.access-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.copy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+.copy-chip:hover {
+  border-color: var(--accent);
+}
+.access-port label {
+  display: inline-grid;
+  gap: 0.2rem;
+}
+.access-port input {
+  width: 130px;
+}
+.extra-port {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 90px auto;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+.nav-customize {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0.75rem 0;
+  opacity: 0.75;
+}
+.nav-edit {
+  cursor: default;
+}
+.nav-edit.is-hidden > span:not(.nav-edit-actions),
+.nav-edit.is-hidden > svg {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+.nav-edit-actions {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 0.1rem;
+}
+.icon-btn.xs {
+  width: 22px;
+  height: 22px;
+}
+.icon-btn.xs:disabled {
+  opacity: 0.25;
+}

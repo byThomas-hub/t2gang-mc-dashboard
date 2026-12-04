@@ -55,7 +55,7 @@ export const NAV: NavGroup[] = [
       { path: '/versions', label: 'Versions', icon: Tags, permission: 'versions.manage' },
       { path: '/modpacks', label: 'Modpacks', icon: Package, permission: 'versions.manage' },
       { path: '/marketplace', label: 'Marketplace', icon: Puzzle, permission: 'marketplace.manage' },
-      { path: '/acces', label: 'Accès', icon: Network, permission: 'settings.manage', step: 9 },
+      { path: '/acces', label: 'Accès', icon: Network, permission: 'versions.manage' },
     ],
   },
   {

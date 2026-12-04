@@ -125,6 +125,7 @@ export function validateServerSpec(input: unknown): { ok: true; spec: ServerSpec
     const proto = e?.protocol;
     const label = typeof e?.label === 'string' ? e.label.trim() : '';
     if (!Number.isInteger(p) || p < 1024 || p > 65535 || p === port) return fail('Port supplémentaire invalide (1024-65535, différent du port du jeu).');
+    if (p === 25575) return fail('Le port 25575 est celui de la console à distance (RCON) : il ne doit jamais être ouvert.');
     if (proto !== 'tcp' && proto !== 'udp') return fail('Protocole : tcp ou udp.');
     // eslint-disable-next-line no-control-regex
     if (!label || label.length > 30 || /[\x00-\x1f\x7f"\\]/.test(label)) return fail('Nom du port : 1 à 30 caractères.');
